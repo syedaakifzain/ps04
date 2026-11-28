@@ -56,6 +56,7 @@ apiRouter.post('/consent-requests/:id/deny', authenticate, (req, res, next) => c
 
 // Third-party retrieval routes
 apiRouter.get('/third-party/consents/:consentId/profile', (req, res, next) => retrievalController.getAuthorizedProfile(req, res, next));
+apiRouter.get('/third-party/consents/:consentId/documents', (req, res, next) => retrievalController.getAuthorizedDocumentsList(req, res, next));
 apiRouter.get('/third-party/consents/:consentId/documents/:documentId', (req, res, next) => retrievalController.getAuthorizedDocument(req, res, next));
 
 // Consent Management routes

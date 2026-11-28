@@ -16,6 +16,20 @@ export class RetrievalController {
     }
   }
 
+  public async getAuthorizedDocumentsList(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      const { consentId } = req.params;
+      const recipientId = req.headers['x-recipient-id'] as string;
+
+      const documents = await retrievalService.retrieveAuthorizedDocuments(consentId, recipientId);
+      res.status(200).json({
+        data: { documents },
+      });
+    } catch (err) {
+      next(err);
+    }
+  }
+
   public async getAuthorizedDocument(req: Request, res: Response, next: NextFunction): Promise<void> {
     try {
       const { consentId, documentId } = req.params;

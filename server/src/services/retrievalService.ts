@@ -122,6 +122,62 @@ export class RetrievalService {
   }
 
   /**
+   * Retrieves the list of documents authorized under this consent.
+   */
+  public async retrieveAuthorizedDocuments(
+    consentId: string,
+    recipientId?: string
+  ): Promise<Array<{ id: string; display_name: string; original_filename: string; category: string; mime_type: string; file_size: number }>> {
+    const now = new Date();
+    const consent = consentRepository.findConsentById(consentId);
+
+    if (!consent) {
+      const error: any = new Error('Consent record not found');
+      error.status = 404;
+      error.code = 'CONSENT_NOT_FOUND';
+      throw error;
+    }
+
+    if (recipientId && consent.recipient_id !== recipientId) {
+      const error: any = new Error('Recipient context mismatch for this consent');
+      error.status = 403;
+      error.code = 'RECIPIENT_MISMATCH';
+      throw error;
+    }
+
+    if (consent.status === 'revoked') {
+      const error: any = new Error('Access denied: Consent has been revoked by the owner');
+      error.status = 403;
+      error.code = 'CONSENT_REVOKED';
+      throw error;
+    }
+
+    if (consent.expires_at && new Date(consent.expires_at) <= now) {
+      const error: any = new Error('Access denied: Consent has expired');
+      error.status = 403;
+      error.code = 'CONSENT_EXPIRED';
+      throw error;
+    }
+
+    const docs = consent.granted_document_ids.map((docId) => {
+      const doc = documentRepository.findById(docId);
+      if (doc && doc.owner_id === consent.owner_id) {
+        return {
+          id: doc.id,
+          display_name: doc.display_name,
+          original_filename: doc.original_filename,
+          category: doc.category,
+          mime_type: doc.mime_type,
+          file_size: doc.file_size,
+        };
+      }
+      return null;
+    }).filter(Boolean) as any[];
+
+    return docs;
+  }
+
+  /**
    * Retrieves a document approved by the user under the given consent ID.
    * Enforces all 9 authorization conditions from Section 16.7 of the PRD.
    */
