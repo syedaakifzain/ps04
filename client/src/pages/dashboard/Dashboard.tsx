@@ -173,7 +173,7 @@ export const Dashboard: React.FC = () => {
             </div>
           </div>
           <div className="text-2xl font-bold text-slate-900">{applications.length}</div>
-          <p className="text-xs text-slate-500 mt-1">Autofill demo opportunities</p>
+          <p className="text-xs text-slate-500 mt-1">Available application opportunities</p>
           <div className="w-full bg-slate-100 rounded-full h-1.5 mt-3 overflow-hidden">
             <div className="bg-purple-500 h-1.5 rounded-full" style={{ width: '100%' }}></div>
           </div>
@@ -187,12 +187,12 @@ export const Dashboard: React.FC = () => {
         </div>
       </div>
 
-      {/* Demo Applications Grid */}
+      {/* Applications Grid */}
       <div className="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm">
         <div className="flex items-center justify-between mb-4">
           <div>
-            <h2 className="text-base font-bold text-slate-900">Demo Applications (Autofill Showcase)</h2>
-            <p className="text-xs text-slate-500">Apply to opportunities using your prefilled identity profile</p>
+            <h2 className="text-base font-bold text-slate-900">Available Applications</h2>
+            <p className="text-xs text-slate-500">Apply to opportunities using your verified identity profile</p>
           </div>
           <Link to="/app/applications" className="text-xs font-semibold text-emerald-600 hover:underline">
             View All ({applications.length})

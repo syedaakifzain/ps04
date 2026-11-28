@@ -172,7 +172,9 @@ export const ConsentReviewPage: React.FC = () => {
       <div className="p-8 text-center bg-white rounded-2xl border border-slate-200 max-w-lg mx-auto mt-12 space-y-4">
         <AlertCircle className="w-10 h-10 text-rose-500 mx-auto" />
         <h2 className="text-base font-bold text-slate-800">Consent Request Not Found</h2>
-        <p className="text-xs text-slate-500">The requested authorization record does not exist or has already been completed.</p>
+        <p className="text-xs text-slate-500">
+          {errorMsg || 'The requested authorization record does not exist or has already been completed.'}
+        </p>
         <Link to="/app/consents" className="inline-block px-4 py-2 bg-slate-900 text-white rounded-xl text-xs font-semibold">
           Return to Consents
         </Link>

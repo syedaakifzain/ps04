@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../../services/apiClient';
-import { ConsentRecord } from '@unified-vault/shared';
+import { ConsentRecord, VaultDocument, PROFILE_FIELD_LABELS } from '@unified-vault/shared';
 import {
   KeyRound,
   ShieldCheck,
@@ -13,19 +13,33 @@ import {
   Ban,
   ArrowRight,
   ExternalLink,
+  SlidersHorizontal,
+  X,
+  FileText,
+  FileCheck2,
 } from 'lucide-react';
 
 export const ConsentsPage: React.FC = () => {
   const [consents, setConsents] = useState<ConsentRecord[]>([]);
+  const [documents, setDocuments] = useState<VaultDocument[]>([]);
   const [loading, setLoading] = useState(true);
   const [revokingId, setRevokingId] = useState<string | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
-  const fetchConsents = async () => {
+  // Modal state for granular checklist revocation
+  const [activeModalConsent, setActiveModalConsent] = useState<ConsentRecord | null>(null);
+  const [selectedFieldsToRevoke, setSelectedFieldsToRevoke] = useState<Set<string>>(new Set());
+  const [selectedDocsToRevoke, setSelectedDocsToRevoke] = useState<Set<string>>(new Set());
+
+  const fetchConsentsAndDocs = async () => {
     try {
-      const res = await api.listConsents();
-      setConsents(res.consents);
+      const [consentsRes, docsRes] = await Promise.all([
+        api.listConsents(),
+        api.listDocuments(),
+      ]);
+      setConsents(consentsRes.consents);
+      setDocuments(docsRes.documents);
     } catch (err: any) {
       setErrorMsg('Failed to load consents');
     } finally {
@@ -34,31 +48,88 @@ export const ConsentsPage: React.FC = () => {
   };
 
   useEffect(() => {
-    fetchConsents();
+    fetchConsentsAndDocs();
   }, []);
 
-  const handleRevoke = async (consent: ConsentRecord) => {
-    if (
-      !confirm(
-        `Are you sure you want to revoke consent for '${consent.application?.recipient_label || consent.recipient_id}'? This will immediately block future platform data retrieval.`
-      )
-    ) {
+  const openRevokeModal = (consent: ConsentRecord) => {
+    setActiveModalConsent(consent);
+    // Pre-check all currently granted items by default for convenience,
+    // so user can uncheck what to keep or select specific items to revoke
+    setSelectedFieldsToRevoke(new Set(consent.granted_fields));
+    setSelectedDocsToRevoke(new Set(consent.granted_document_ids));
+    setErrorMsg(null);
+  };
+
+  const closeRevokeModal = () => {
+    setActiveModalConsent(null);
+    setSelectedFieldsToRevoke(new Set());
+    setSelectedDocsToRevoke(new Set());
+  };
+
+  const toggleFieldToRevoke = (field: string) => {
+    setSelectedFieldsToRevoke((prev) => {
+      const next = new Set(prev);
+      if (next.has(field)) next.delete(field);
+      else next.add(field);
+      return next;
+    });
+  };
+
+  const toggleDocToRevoke = (docId: string) => {
+    setSelectedDocsToRevoke((prev) => {
+      const next = new Set(prev);
+      if (next.has(docId)) next.delete(docId);
+      else next.add(docId);
+      return next;
+    });
+  };
+
+  const handleConfirmGranularRevoke = async () => {
+    if (!activeModalConsent) return;
+
+    const fieldsArr = Array.from(selectedFieldsToRevoke);
+    const docsArr = Array.from(selectedDocsToRevoke);
+
+    if (fieldsArr.length === 0 && docsArr.length === 0) {
+      setErrorMsg('Please select at least one item from the checklist to revoke.');
       return;
     }
 
-    setRevokingId(consent.id);
+    setRevokingId(activeModalConsent.id);
     setErrorMsg(null);
     setSuccessMsg(null);
 
+    const isRevokingAll =
+      fieldsArr.length === activeModalConsent.granted_fields.length &&
+      docsArr.length === activeModalConsent.granted_document_ids.length;
+
     try {
-      await api.revokeConsent(consent.id);
-      setSuccessMsg(`Consent revoked. Subsequent platform-mediated data retrieval attempts will now be denied (403).`);
-      await fetchConsents();
+      if (isRevokingAll) {
+        await api.revokeConsent(activeModalConsent.id);
+        setSuccessMsg(
+          `All permissions for '${activeModalConsent.application?.recipient_label || activeModalConsent.recipient_id}' were completely revoked.`
+        );
+      } else {
+        await api.revokeConsent(activeModalConsent.id, {
+          revokeFields: fieldsArr,
+          revokeDocumentIds: docsArr,
+        });
+        setSuccessMsg(
+          `Revoked ${fieldsArr.length} attributes and ${docsArr.length} documents. Remaining permissions remain active.`
+        );
+      }
+      closeRevokeModal();
+      await fetchConsentsAndDocs();
     } catch (err: any) {
-      setErrorMsg(err.message || 'Failed to revoke consent');
+      setErrorMsg(err.message || 'Failed to revoke permissions');
     } finally {
       setRevokingId(null);
     }
+  };
+
+  const getDocDisplayName = (docId: string) => {
+    const match = documents.find((d) => d.id === docId);
+    return match ? `${match.display_name} (${match.category})` : `Document (${docId.slice(0, 8)}...)`;
   };
 
   return (
@@ -161,12 +232,12 @@ export const ConsentsPage: React.FC = () => {
 
                   {isActive && (
                     <button
-                      onClick={() => handleRevoke(c)}
+                      onClick={() => openRevokeModal(c)}
                       disabled={revokingId === c.id}
                       className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-semibold rounded-xl transition-colors disabled:opacity-50 shrink-0"
                     >
-                      <Ban className="w-3.5 h-3.5" />
-                      <span>{revokingId === c.id ? 'Revoking...' : 'Revoke Access'}</span>
+                      <SlidersHorizontal className="w-3.5 h-3.5" />
+                      <span>{revokingId === c.id ? 'Processing...' : 'Revoke Permissions'}</span>
                     </button>
                   )}
                 </div>
@@ -231,6 +302,182 @@ export const ConsentsPage: React.FC = () => {
               </div>
             );
           })}
+        </div>
+      )}
+
+      {/* Checklist Revocation Modal */}
+      {activeModalConsent && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs">
+          <div className="bg-white rounded-2xl max-w-xl w-full border border-slate-200 shadow-2xl p-6 space-y-5 animate-in fade-in zoom-in-95 duration-150">
+            <div className="flex items-start justify-between border-b border-slate-100 pb-3">
+              <div className="flex items-center gap-2.5">
+                <div className="p-2 bg-rose-50 text-rose-600 rounded-xl">
+                  <SlidersHorizontal className="w-5 h-5" />
+                </div>
+                <div>
+                  <h3 className="text-base font-bold text-slate-900">Manage & Revoke Permissions</h3>
+                  <p className="text-xs text-slate-500">
+                    Recipient: {activeModalConsent.application?.recipient_label || activeModalConsent.recipient_id}
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={closeRevokeModal}
+                className="text-slate-400 hover:text-slate-600 p-1 rounded-lg"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <p className="text-xs text-slate-600 leading-relaxed">
+              Check the items you want to <strong>revoke</strong> from this organization. Selected attributes and documents will be immediately stripped from their authorization.
+            </p>
+
+            {/* Checklist: Profile Attributes */}
+            <div className="space-y-2">
+              <div className="flex items-center justify-between">
+                <label className="text-xs font-bold text-slate-800 uppercase tracking-wider flex items-center gap-1.5">
+                  <FileText className="w-3.5 h-3.5 text-slate-500" />
+                  <span>Profile Attributes ({activeModalConsent.granted_fields.length})</span>
+                </label>
+                <div className="text-[11px] space-x-2">
+                  <button
+                    type="button"
+                    onClick={() => setSelectedFieldsToRevoke(new Set(activeModalConsent.granted_fields))}
+                    className="text-rose-600 hover:underline font-medium"
+                  >
+                    Select All
+                  </button>
+                  <span className="text-slate-300">|</span>
+                  <button
+                    type="button"
+                    onClick={() => setSelectedFieldsToRevoke(new Set())}
+                    className="text-slate-500 hover:underline font-medium"
+                  >
+                    Deselect All
+                  </button>
+                </div>
+              </div>
+
+              {activeModalConsent.granted_fields.length === 0 ? (
+                <div className="p-3 bg-slate-50 text-slate-400 text-xs rounded-xl">No profile attributes granted.</div>
+              ) : (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-48 overflow-y-auto p-1">
+                  {activeModalConsent.granted_fields.map((field) => {
+                    const isChecked = selectedFieldsToRevoke.has(field);
+                    const label = PROFILE_FIELD_LABELS[field] || field.replace(/_/g, ' ');
+                    return (
+                      <label
+                        key={field}
+                        className={`flex items-center gap-2.5 p-2.5 rounded-xl border text-xs cursor-pointer transition-all ${
+                          isChecked
+                            ? 'bg-rose-50/70 border-rose-300 text-rose-900 font-medium'
+                            : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'
+                        }`}
+                      >
+                        <input
+                          type="checkbox"
+                          checked={isChecked}
+                          onChange={() => toggleFieldToRevoke(field)}
+                          className="w-4 h-4 text-rose-600 rounded border-slate-300 focus:ring-rose-500"
+                        />
+                        <span className="truncate">{label}</span>
+                      </label>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+
+            {/* Checklist: Documents */}
+            <div className="space-y-2 pt-2 border-t border-slate-100">
+              <div className="flex items-center justify-between">
+                <label className="text-xs font-bold text-slate-800 uppercase tracking-wider flex items-center gap-1.5">
+                  <FileCheck2 className="w-3.5 h-3.5 text-slate-500" />
+                  <span>Vault Documents ({activeModalConsent.granted_document_ids.length})</span>
+                </label>
+                <div className="text-[11px] space-x-2">
+                  <button
+                    type="button"
+                    onClick={() => setSelectedDocsToRevoke(new Set(activeModalConsent.granted_document_ids))}
+                    className="text-rose-600 hover:underline font-medium"
+                  >
+                    Select All
+                  </button>
+                  <span className="text-slate-300">|</span>
+                  <button
+                    type="button"
+                    onClick={() => setSelectedDocsToRevoke(new Set())}
+                    className="text-slate-500 hover:underline font-medium"
+                  >
+                    Deselect All
+                  </button>
+                </div>
+              </div>
+
+              {activeModalConsent.granted_document_ids.length === 0 ? (
+                <div className="p-3 bg-slate-50 text-slate-400 text-xs rounded-xl">No documents granted.</div>
+              ) : (
+                <div className="space-y-1.5 max-h-36 overflow-y-auto p-1">
+                  {activeModalConsent.granted_document_ids.map((docId) => {
+                    const isChecked = selectedDocsToRevoke.has(docId);
+                    return (
+                      <label
+                        key={docId}
+                        className={`flex items-center gap-2.5 p-2.5 rounded-xl border text-xs cursor-pointer transition-all ${
+                          isChecked
+                            ? 'bg-rose-50/70 border-rose-300 text-rose-900 font-medium'
+                            : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'
+                        }`}
+                      >
+                        <input
+                          type="checkbox"
+                          checked={isChecked}
+                          onChange={() => toggleDocToRevoke(docId)}
+                          className="w-4 h-4 text-rose-600 rounded border-slate-300 focus:ring-rose-500"
+                        />
+                        <span className="truncate">{getDocDisplayName(docId)}</span>
+                      </label>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+
+            {/* Action Buttons */}
+            <div className="pt-3 border-t border-slate-100 flex items-center justify-between gap-3">
+              <span className="text-[11px] text-slate-500">
+                Revoking {selectedFieldsToRevoke.size} attributes & {selectedDocsToRevoke.size} documents
+              </span>
+
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={closeRevokeModal}
+                  className="px-4 py-2 border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-semibold rounded-xl transition-colors"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  onClick={handleConfirmGranularRevoke}
+                  disabled={revokingId === activeModalConsent.id || (selectedFieldsToRevoke.size === 0 && selectedDocsToRevoke.size === 0)}
+                  className="px-4 py-2 bg-rose-600 hover:bg-rose-500 text-white text-xs font-semibold rounded-xl shadow-sm transition-colors flex items-center gap-1.5 disabled:opacity-50"
+                >
+                  <Ban className="w-3.5 h-3.5" />
+                  <span>
+                    {revokingId === activeModalConsent.id
+                      ? 'Revoking...'
+                      : selectedFieldsToRevoke.size === activeModalConsent.granted_fields.length &&
+                        selectedDocsToRevoke.size === activeModalConsent.granted_document_ids.length
+                      ? 'Revoke All Access'
+                      : 'Revoke Selected Scopes'}
+                  </span>
+                </button>
+              </div>
+            </div>
+          </div>
         </div>
       )}
     </div>

@@ -3,7 +3,16 @@ export type DocumentCategory =
   | 'student_id' 
   | 'transcript' 
   | 'income_certificate' 
-  | 'address_proof' 
+  | 'address_proof'
+  | 'student_aadhaar'
+  | 'parent_aadhaar'
+  | 'bank_passbook'
+  | 'passport_photo'
+  | 'caste_certificate'
+  | 'domicile_certificate'
+  | 'udid_card'
+  | 'fee_receipt'
+  | 'bonafide_certificate'
   | 'other';
 
 export type ConsentRequestStatus = 'pending' | 'granted' | 'denied' | 'cancelled';
@@ -30,14 +39,35 @@ export interface UserProfile {
   date_of_birth?: string | null;
   email: string;
   phone: string;
+  aadhaar_number?: string | null;
   address_line?: string | null;
   city?: string | null;
   state?: string | null;
   postal_code?: string | null;
+  
+  // Academic & Student IDs
+  student_level?: 'pre_matric' | 'post_matric' | null;
+  sats_id?: string | null;
+  sslc_reg_number?: string | null;
+  college_reg_number?: string | null;
   institution?: string | null;
   degree?: string | null;
   branch?: string | null;
   semester?: string | null;
+  admission_mode?: string | null;
+  residential_status?: 'day_scholar' | 'hosteller' | null;
+  hostel_id?: string | null;
+
+  // Certificates & RD Numbers
+  caste_rd_number?: string | null;
+  income_rd_number?: string | null;
+  e_attestation_number?: string | null;
+
+  // Additional Identifiers
+  fruits_id?: string | null;
+  nsp_otr_number?: string | null;
+  labour_card_id?: string | null;
+
   created_at?: string;
   updated_at?: string;
 }

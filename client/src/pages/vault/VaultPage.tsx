@@ -289,13 +289,62 @@ export const VaultPage: React.FC = () => {
               </button>
             </div>
 
-            {/* Synthetic Presets Helper */}
+            {/* Sample Templates */}
             <div className="mb-4 p-3 bg-slate-50 border border-slate-200 rounded-xl">
               <span className="text-[11px] font-semibold text-slate-700 block mb-1.5 flex items-center gap-1">
-                <Sparkles className="w-3.5 h-3.5 text-amber-500" />
-                <span>One-Click Synthetic Demo Documents:</span>
+                <Sparkles className="w-3.5 h-3.5 text-emerald-600" />
+                <span>Quick Fill Sample Templates:</span>
               </span>
               <div className="flex flex-wrap gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => handleGenerateSyntheticFile('student_aadhaar')}
+                  className="px-2 py-1 bg-white hover:bg-emerald-50 border border-slate-300 hover:border-emerald-400 text-slate-700 text-[11px] font-medium rounded-lg transition-colors"
+                >
+                  Student Aadhaar (PDF)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleGenerateSyntheticFile('parent_aadhaar')}
+                  className="px-2 py-1 bg-white hover:bg-emerald-50 border border-slate-300 hover:border-emerald-400 text-slate-700 text-[11px] font-medium rounded-lg transition-colors"
+                >
+                  Parent Aadhaar (PDF)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleGenerateSyntheticFile('bank_passbook')}
+                  className="px-2 py-1 bg-white hover:bg-emerald-50 border border-slate-300 hover:border-emerald-400 text-slate-700 text-[11px] font-medium rounded-lg transition-colors"
+                >
+                  Bank Passbook (PDF)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleGenerateSyntheticFile('caste_certificate')}
+                  className="px-2 py-1 bg-white hover:bg-emerald-50 border border-slate-300 hover:border-emerald-400 text-slate-700 text-[11px] font-medium rounded-lg transition-colors"
+                >
+                  Caste Certificate (PDF)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleGenerateSyntheticFile('income_certificate')}
+                  className="px-2 py-1 bg-white hover:bg-emerald-50 border border-slate-300 hover:border-emerald-400 text-slate-700 text-[11px] font-medium rounded-lg transition-colors"
+                >
+                  Income Certificate (PDF)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleGenerateSyntheticFile('fee_receipt')}
+                  className="px-2 py-1 bg-white hover:bg-emerald-50 border border-slate-300 hover:border-emerald-400 text-slate-700 text-[11px] font-medium rounded-lg transition-colors"
+                >
+                  Fee Receipt (PDF)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleGenerateSyntheticFile('bonafide_certificate')}
+                  className="px-2 py-1 bg-white hover:bg-emerald-50 border border-slate-300 hover:border-emerald-400 text-slate-700 text-[11px] font-medium rounded-lg transition-colors"
+                >
+                  Bonafide (PDF)
+                </button>
                 <button
                   type="button"
                   onClick={() => handleGenerateSyntheticFile('transcript')}

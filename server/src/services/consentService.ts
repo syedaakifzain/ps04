@@ -240,7 +240,12 @@ export class ConsentService {
     return consentRepository.findConsentByRequestId(requestId);
   }
 
-  public revokeConsent(consentId: string, ownerId: string): void {
+  public revokeConsent(
+    consentId: string,
+    ownerId: string,
+    fieldsToRevoke?: string[],
+    documentsToRevoke?: string[]
+  ): { consent: ConsentRecord; allRevoked: boolean } {
     const consent = consentRepository.findConsentById(consentId);
     if (!consent) {
       const error: any = new Error('Consent record not found');
@@ -256,6 +261,44 @@ export class ConsentService {
       throw error;
     }
 
+    const hasGranularRevocation =
+      (fieldsToRevoke && fieldsToRevoke.length > 0) ||
+      (documentsToRevoke && documentsToRevoke.length > 0);
+
+    if (hasGranularRevocation) {
+      const result = consentRepository.revokeSpecificScopes(
+        consentId,
+        ownerId,
+        fieldsToRevoke || [],
+        documentsToRevoke || []
+      );
+
+      if (!result) {
+        const error: any = new Error('Failed to update consent scopes');
+        error.status = 500;
+        throw error;
+      }
+
+      auditRepository.log({
+        id: uuidv4(),
+        owner_id: ownerId,
+        recipient_id: consent.recipient_id,
+        application_id: consent.application_id,
+        consent_id: consentId,
+        event_type: 'consent_revoked',
+        resource_type: 'consent_scope',
+        resource_id: consentId,
+        outcome: 'success',
+        reason: `User revoked specific scopes: ${[
+          ...(fieldsToRevoke || []).map((f) => `field:${f}`),
+          ...(documentsToRevoke || []).map((d) => `doc:${d}`),
+        ].join(', ')}`,
+        created_at: new Date().toISOString(),
+      });
+
+      return result;
+    }
+
     const success = consentRepository.revokeConsent(consentId, ownerId);
     if (success) {
       auditRepository.log({
@@ -268,10 +311,13 @@ export class ConsentService {
         resource_type: 'consent',
         resource_id: consentId,
         outcome: 'success',
-        reason: 'User revoked platform consent access',
+        reason: 'User revoked platform consent access entirely',
         created_at: new Date().toISOString(),
       });
     }
+
+    const updated = consentRepository.findConsentById(consentId)!;
+    return { consent: updated, allRevoked: true };
   }
 }
 

@@ -144,6 +144,50 @@ export class ConsentRepository {
     return false;
   }
 
+  public revokeSpecificScopes(
+    id: string,
+    ownerId: string,
+    fieldsToRevoke: string[],
+    documentsToRevoke: string[]
+  ): { consent: ConsentRecord; allRevoked: boolean } | null {
+    const state = dbAdapter.getState();
+    const consent = state.consents.find((c) => c.id === id && c.owner_id === ownerId);
+    if (!consent) return null;
+
+    if (fieldsToRevoke && fieldsToRevoke.length > 0) {
+      const fieldSet = new Set(fieldsToRevoke);
+      state.consent_fields = state.consent_fields.filter(
+        (f) => !(f.consent_id === id && fieldSet.has(f.field_key))
+      );
+    }
+
+    if (documentsToRevoke && documentsToRevoke.length > 0) {
+      const docSet = new Set(documentsToRevoke);
+      state.consent_documents = state.consent_documents.filter(
+        (d) => !(d.consent_id === id && docSet.has(d.document_id))
+      );
+    }
+
+    // Check remaining scopes
+    const remainingFields = state.consent_fields.filter((f) => f.consent_id === id);
+    const remainingDocs = state.consent_documents.filter((d) => d.consent_id === id);
+
+    let allRevoked = false;
+    if (remainingFields.length === 0 && remainingDocs.length === 0) {
+      consent.status = 'revoked';
+      consent.revoked_at = new Date().toISOString();
+      allRevoked = true;
+    }
+
+    consent.updated_at = new Date().toISOString();
+    dbAdapter.saveState();
+
+    return {
+      consent: this.enrichConsent(consent),
+      allRevoked,
+    };
+  }
+
   private enrichConsent(consent: ConsentRecord): ConsentRecord {
     const state = dbAdapter.getState();
     const fields = state.consent_fields

@@ -49,15 +49,35 @@ export const ProfilePage: React.FC = () => {
       full_name: 'Aarav Sharma',
       email: profile.email || 'aarav.sharma@example.edu',
       phone: '+91 98765 43210',
+      aadhaar_number: '5489 1234 9876',
       date_of_birth: '2003-08-15',
       address_line: '42, Tech Park Residency, 100ft Road, Indiranagar',
       city: 'Bengaluru',
       state: 'Karnataka',
       postal_code: '560038',
+
+      // Academic details
+      student_level: 'post_matric',
+      sats_id: 'SATS-KA-2024-88912',
+      sslc_reg_number: '2019-SSLC-847291',
+      college_reg_number: '1SI21CS042',
       institution: 'State Institute of Engineering & Technology',
       degree: 'Bachelor of Technology (B.Tech)',
       branch: 'Computer Science and Engineering',
       semester: '6th Semester',
+      admission_mode: 'Merit (Government Quota CET)',
+      residential_status: 'hosteller',
+      hostel_id: 'SHP-BLR-HST-2025-091',
+
+      // Certificate Verification RD numbers
+      caste_rd_number: 'RD0038472910482',
+      income_rd_number: 'RD0091827461947',
+      e_attestation_number: 'E-ATT-2026-SIET-994',
+
+      // Additional Identifiers
+      fruits_id: 'FRUITS-KA-99281',
+      nsp_otr_number: 'NSP2026OTR883190',
+      labour_card_id: 'KBOCW-BLR-48192',
     });
   };
 
@@ -104,10 +124,10 @@ export const ProfilePage: React.FC = () => {
         <button
           type="button"
           onClick={handleFillSyntheticDemo}
-          className="inline-flex items-center gap-2 px-3.5 py-2 bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 text-xs font-semibold rounded-xl transition-colors shrink-0"
+          className="inline-flex items-center gap-2 px-3.5 py-2 bg-emerald-50 hover:bg-emerald-100 text-emerald-900 border border-emerald-200 text-xs font-semibold rounded-xl transition-colors shrink-0"
         >
-          <Sparkles className="w-4 h-4 text-amber-600" />
-          <span>Load Synthetic Persona (Aarav Sharma)</span>
+          <Sparkles className="w-4 h-4 text-emerald-600" />
+          <span>Autofill Sample Profile</span>
         </button>
       </div>
 
@@ -174,13 +194,71 @@ export const ProfilePage: React.FC = () => {
                 className="w-full px-3.5 py-2 bg-white border border-slate-300 rounded-xl text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500"
               />
             </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 mb-1">12-Digit Aadhaar Number</label>
+              <input
+                type="text"
+                value={profile.aadhaar_number || ''}
+                onChange={(e) => handleChange('aadhaar_number', e.target.value)}
+                className="w-full px-3.5 py-2 bg-white border border-slate-300 rounded-xl text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500 font-mono"
+                placeholder="XXXX XXXX XXXX"
+              />
+            </div>
           </div>
         </div>
 
         {/* Academic Details */}
         <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4">
-          <h2 className="text-sm font-bold text-slate-900 border-b border-slate-100 pb-3">2. Academic Credentials</h2>
+          <h2 className="text-sm font-bold text-slate-900 border-b border-slate-100 pb-3">2. Academic Information & Registration</h2>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 mb-1">Student Level *</label>
+              <select
+                value={profile.student_level || 'post_matric'}
+                onChange={(e) => handleChange('student_level', e.target.value as any)}
+                className="w-full px-3.5 py-2 bg-white border border-slate-300 rounded-xl text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+              >
+                <option value="post_matric">Post-Matric Student (College / University / Diploma)</option>
+                <option value="pre_matric">Pre-Matric Student (Standard 1 to 10)</option>
+              </select>
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 mb-1">
+                {profile.student_level === 'pre_matric' ? 'SATS ID (Pre-Matric) *' : 'SATS ID (if available)'}
+              </label>
+              <input
+                type="text"
+                value={profile.sats_id || ''}
+                onChange={(e) => handleChange('sats_id', e.target.value)}
+                className="w-full px-3.5 py-2 bg-white border border-slate-300 rounded-xl text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500 font-mono"
+                placeholder="e.g. SATS-KA-2024-88912"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 mb-1">SSLC / 10th Registration Number</label>
+              <input
+                type="text"
+                value={profile.sslc_reg_number || ''}
+                onChange={(e) => handleChange('sslc_reg_number', e.target.value)}
+                className="w-full px-3.5 py-2 bg-white border border-slate-300 rounded-xl text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500 font-mono"
+                placeholder="e.g. 2019-SSLC-847291"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 mb-1">College / University Registration Number</label>
+              <input
+                type="text"
+                value={profile.college_reg_number || ''}
+                onChange={(e) => handleChange('college_reg_number', e.target.value)}
+                className="w-full px-3.5 py-2 bg-white border border-slate-300 rounded-xl text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500 font-mono"
+                placeholder="e.g. 1SI21CS042"
+              />
+            </div>
+
             <div className="sm:col-span-2">
               <label className="block text-xs font-semibold text-slate-700 mb-1">College / University / Institution</label>
               <input
@@ -222,6 +300,122 @@ export const ProfilePage: React.FC = () => {
                 onChange={(e) => handleChange('semester', e.target.value)}
                 className="w-full px-3.5 py-2 bg-white border border-slate-300 rounded-xl text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500"
                 placeholder="6th Semester"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 mb-1">Admission Mode</label>
+              <input
+                type="text"
+                value={profile.admission_mode || ''}
+                onChange={(e) => handleChange('admission_mode', e.target.value)}
+                className="w-full px-3.5 py-2 bg-white border border-slate-300 rounded-xl text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                placeholder="e.g. Merit / CET Quota / Management"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 mb-1">Residential Status</label>
+              <select
+                value={profile.residential_status || 'day_scholar'}
+                onChange={(e) => handleChange('residential_status', e.target.value as any)}
+                className="w-full px-3.5 py-2 bg-white border border-slate-300 rounded-xl text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+              >
+                <option value="day_scholar">Day Scholar</option>
+                <option value="hosteller">Hosteller (State Hostel Portal)</option>
+              </select>
+            </div>
+
+            {profile.residential_status === 'hosteller' && (
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">State Hostel Registration ID *</label>
+                <input
+                  type="text"
+                  value={profile.hostel_id || ''}
+                  onChange={(e) => handleChange('hostel_id', e.target.value)}
+                  className="w-full px-3.5 py-2 bg-white border border-slate-300 rounded-xl text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500 font-mono"
+                  placeholder="e.g. SHP-BLR-HST-2025-091"
+                />
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* Certificate Verification & RD Numbers */}
+        <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4">
+          <h2 className="text-sm font-bold text-slate-900 border-b border-slate-100 pb-3">3. Certificate Verification (Revenue Dept RD Numbers & E-Attestation)</h2>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 mb-1">15-Digit Caste Certificate RD Number</label>
+              <input
+                type="text"
+                maxLength={15}
+                value={profile.caste_rd_number || ''}
+                onChange={(e) => handleChange('caste_rd_number', e.target.value)}
+                className="w-full px-3.5 py-2 bg-white border border-slate-300 rounded-xl text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500 font-mono"
+                placeholder="RD0000000000000"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 mb-1">15-Digit Income Certificate RD Number</label>
+              <input
+                type="text"
+                maxLength={15}
+                value={profile.income_rd_number || ''}
+                onChange={(e) => handleChange('income_rd_number', e.target.value)}
+                className="w-full px-3.5 py-2 bg-white border border-slate-300 rounded-xl text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500 font-mono"
+                placeholder="RD0000000000000"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 mb-1">College Nodal E-Attestation Number</label>
+              <input
+                type="text"
+                value={profile.e_attestation_number || ''}
+                onChange={(e) => handleChange('e_attestation_number', e.target.value)}
+                className="w-full px-3.5 py-2 bg-white border border-slate-300 rounded-xl text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500 font-mono"
+                placeholder="e.g. E-ATT-2026-SIET-994"
+              />
+            </div>
+          </div>
+        </div>
+
+        {/* Additional Identifiers */}
+        <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4">
+          <h2 className="text-sm font-bold text-slate-900 border-b border-slate-100 pb-3">4. Additional Welfare & Departmental Identifiers</h2>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 mb-1">FRUITS ID (Farmer Children)</label>
+              <input
+                type="text"
+                value={profile.fruits_id || ''}
+                onChange={(e) => handleChange('fruits_id', e.target.value)}
+                className="w-full px-3.5 py-2 bg-white border border-slate-300 rounded-xl text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500 font-mono"
+                placeholder="e.g. FRUITS-KA-99281"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 mb-1">NSP OTR Number (Mandatory for SC/ST/OBC)</label>
+              <input
+                type="text"
+                value={profile.nsp_otr_number || ''}
+                onChange={(e) => handleChange('nsp_otr_number', e.target.value)}
+                className="w-full px-3.5 py-2 bg-white border border-slate-300 rounded-xl text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500 font-mono"
+                placeholder="e.g. NSP2026OTR883190"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 mb-1">Labour / Construction Card ID</label>
+              <input
+                type="text"
+                value={profile.labour_card_id || ''}
+                onChange={(e) => handleChange('labour_card_id', e.target.value)}
+                className="w-full px-3.5 py-2 bg-white border border-slate-300 rounded-xl text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500 font-mono"
+                placeholder="e.g. KBOCW-BLR-48192"
               />
             </div>
           </div>

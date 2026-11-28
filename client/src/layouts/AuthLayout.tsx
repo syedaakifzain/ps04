@@ -23,7 +23,7 @@ export const AuthLayout: React.FC = () => {
         </div>
 
         <div className="mt-6 text-center text-xs text-slate-500">
-          Synthetic Demo Environment — No real government or Aadhaar identity data required.
+          Sovereign Identity Profile & Document Vault
         </div>
       </div>
     </div>

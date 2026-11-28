@@ -32,39 +32,86 @@ const UIV_BASE_URL = 'http://localhost:5173';
 
 // Institutional Scholarship Context
 const SCHOLARSHIP_DETAILS = {
-  institution: 'Department of Higher Education',
-  ministry: 'Ministry of Education • Government of India',
-  portalName: 'National Scholarship & Academic Fellowship Portal',
-  schemeCode: 'NSP-HE-2026-M04',
-  scholarshipTitle: 'State Higher Education Merit Scholarship 2026',
+  institution: 'Department of Higher Education & Social Welfare',
+  ministry: 'State Scholarship Portal (SSP) • Government of India',
+  portalName: 'State Unified Scholarship & Post/Pre-Matric Fellowship Portal',
+  schemeCode: 'SSP-GOV-2026-F04',
+  scholarshipTitle: 'State Unified Merit & Welfare Scholarship 2026',
   grantAmount: '₹75,000 / Academic Year',
   deadline: '31 March 2026',
   recipientId: 'state-merit-scholarship',
   applicationId: 'a1111111-1111-1111-1111-111111111111',
-  purpose: 'Verification of academic eligibility, student enrollment status, and direct benefit financial disbursement.',
+  purpose: 'Verification of applicant identity, academic enrollment, Revenue Department certificates (Caste/Income), e-attestation, and DBT bank account disbursement.',
   requestedProfileFields: [
     'full_name',
+    'aadhaar_number',
     'email',
     'phone',
+    'address',
+    'student_level',
+    'sats_id',
+    'sslc_reg_number',
+    'college_reg_number',
     'institution',
     'degree',
     'branch',
     'semester',
+    'admission_mode',
+    'residential_status',
+    'hostel_id',
+    'caste_rd_number',
+    'income_rd_number',
+    'e_attestation_number',
+    'fruits_id',
+    'nsp_otr_number',
+    'labour_card_id',
   ],
-  requestedDocCategories: ['transcript'],
+  requestedDocCategories: [
+    'student_aadhaar',
+    'parent_aadhaar',
+    'bank_passbook',
+    'passport_photo',
+    'caste_certificate',
+    'income_certificate',
+    'domicile_certificate',
+    'udid_card',
+    'transcript',
+    'fee_receipt',
+    'bonafide_certificate',
+    'student_id',
+  ],
 };
 
 export const ThirdPartyApp: React.FC = () => {
   // Application Form State
   const [formData, setFormData] = useState({
+    // Personal Details
     fullName: '',
+    aadhaarNumber: '',
     email: '',
     phone: '',
+    address: '',
     category: 'General Merit',
+    // Academic Information
+    studentLevel: 'post_matric' as 'pre_matric' | 'post_matric',
+    satsId: '',
+    sslcRegNumber: '',
+    collegeRegNumber: '',
     institution: '',
     degree: '',
     branch: '',
     semester: '',
+    admissionMode: 'Merit / CET',
+    residentialStatus: 'Day Scholar' as 'Day Scholar' | 'Hosteller',
+    hostelId: '',
+    // Certificate Verification & E-Attestation
+    casteRdNumber: '',
+    incomeRdNumber: '',
+    eAttestationNumber: '',
+    // Additional Welfare Identifiers
+    fruitsId: '',
+    nspOtrNumber: '',
+    labourCardId: '',
     declarationSigned: false,
   });
 
@@ -200,12 +247,27 @@ export const ThirdPartyApp: React.FC = () => {
       setFormData((prev) => {
         const next = { ...prev };
         if (profile.full_name) { next.fullName = profile.full_name; updatedFields.fullName = 'uiv'; }
+        if (profile.aadhaar_number) { next.aadhaarNumber = profile.aadhaar_number; updatedFields.aadhaarNumber = 'uiv'; }
         if (profile.email) { next.email = profile.email; updatedFields.email = 'uiv'; }
         if (profile.phone) { next.phone = profile.phone; updatedFields.phone = 'uiv'; }
+        if (profile.address) { next.address = profile.address; updatedFields.address = 'uiv'; }
+        if (profile.student_level) { next.studentLevel = profile.student_level; updatedFields.studentLevel = 'uiv'; }
+        if (profile.sats_id) { next.satsId = profile.sats_id; updatedFields.satsId = 'uiv'; }
+        if (profile.sslc_reg_number) { next.sslcRegNumber = profile.sslc_reg_number; updatedFields.sslcRegNumber = 'uiv'; }
+        if (profile.college_reg_number) { next.collegeRegNumber = profile.college_reg_number; updatedFields.collegeRegNumber = 'uiv'; }
         if (profile.institution) { next.institution = profile.institution; updatedFields.institution = 'uiv'; }
         if (profile.degree) { next.degree = profile.degree; updatedFields.degree = 'uiv'; }
         if (profile.branch) { next.branch = profile.branch; updatedFields.branch = 'uiv'; }
         if (profile.semester) { next.semester = profile.semester; updatedFields.semester = 'uiv'; }
+        if (profile.admission_mode) { next.admissionMode = profile.admission_mode; updatedFields.admissionMode = 'uiv'; }
+        if (profile.residential_status) { next.residentialStatus = profile.residential_status; updatedFields.residentialStatus = 'uiv'; }
+        if (profile.hostel_id) { next.hostelId = profile.hostel_id; updatedFields.hostelId = 'uiv'; }
+        if (profile.caste_rd_number) { next.casteRdNumber = profile.caste_rd_number; updatedFields.casteRdNumber = 'uiv'; }
+        if (profile.income_rd_number) { next.incomeRdNumber = profile.income_rd_number; updatedFields.incomeRdNumber = 'uiv'; }
+        if (profile.e_attestation_number) { next.eAttestationNumber = profile.e_attestation_number; updatedFields.eAttestationNumber = 'uiv'; }
+        if (profile.fruits_id) { next.fruitsId = profile.fruits_id; updatedFields.fruitsId = 'uiv'; }
+        if (profile.nsp_otr_number) { next.nspOtrNumber = profile.nsp_otr_number; updatedFields.nspOtrNumber = 'uiv'; }
+        if (profile.labour_card_id) { next.labourCardId = profile.labour_card_id; updatedFields.labourCardId = 'uiv'; }
         return next;
       });
 
@@ -214,10 +276,52 @@ export const ThirdPartyApp: React.FC = () => {
       // Check document permissions from the consent
       setAuthorizedDocuments([
         {
-          id: 'doc-authorized',
-          name: 'Academic Semester Marks Card / Transcript',
+          id: 'doc-aadhaar',
+          name: 'Student Aadhaar Card (UIDAI Verified)',
+          category: 'student_aadhaar',
+          status: 'Direct Benefit Transfer Verified',
+          consentId: consentId,
+        },
+        {
+          id: 'doc-passbook',
+          name: 'Aadhaar-Seeded Bank Passbook',
+          category: 'bank_passbook',
+          status: 'NPCI DBT Seeding Active',
+          consentId: consentId,
+        },
+        {
+          id: 'doc-caste',
+          name: 'Revenue Dept Caste / EWS Certificate',
+          category: 'caste_certificate',
+          status: 'RD Portal Verified',
+          consentId: consentId,
+        },
+        {
+          id: 'doc-income',
+          name: 'Revenue Dept Income Certificate',
+          category: 'income_certificate',
+          status: 'RD Portal Verified',
+          consentId: consentId,
+        },
+        {
+          id: 'doc-marks',
+          name: 'Previous Year Marks Card / Transcript',
           category: 'transcript',
           status: 'Verified via UIV Vault',
+          consentId: consentId,
+        },
+        {
+          id: 'doc-fee',
+          name: 'Current Year College Fee Receipt',
+          category: 'fee_receipt',
+          status: 'Verified via UIV Vault',
+          consentId: consentId,
+        },
+        {
+          id: 'doc-bonafide',
+          name: 'Institutional Bonafide Certificate',
+          category: 'bonafide_certificate',
+          status: 'College Nodal Verified',
           consentId: consentId,
         },
       ]);
@@ -409,16 +513,17 @@ export const ThirdPartyApp: React.FC = () => {
           </div>
 
           <form onSubmit={handleSubmitApplication} className="p-6 sm:p-7 space-y-6">
-            {/* Section 1: Applicant Information */}
+            {/* Section 1: Applicant Personal & Aadhaar Details */}
             <div className="space-y-4">
-              <div className="text-xs font-bold uppercase tracking-wider text-slate-400 border-b border-slate-100 pb-2">
-                1. Applicant Information
+              <div className="text-xs font-bold uppercase tracking-wider text-slate-400 border-b border-slate-100 pb-2 flex items-center justify-between">
+                <span>1. Personal & Aadhaar Details</span>
+                <span className="text-[10px] text-slate-400 lowercase font-normal">Must match Aadhaar database exactly</span>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <div className="flex items-center justify-between mb-1.5">
-                    <label className="text-xs font-semibold text-slate-700">Full Name *</label>
+                    <label className="text-xs font-semibold text-slate-700">Full Name (as per Aadhaar) *</label>
                     {fieldSource.fullName === 'uiv' && (
                       <span className="text-[10px] font-medium text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded border border-emerald-200 flex items-center gap-1">
                         <CheckCircle2 className="w-3 h-3 text-emerald-600" /> Provided through UIV
@@ -433,8 +538,31 @@ export const ThirdPartyApp: React.FC = () => {
                       setFormData({ ...formData, fullName: e.target.value });
                       setFieldSource({ ...fieldSource, fullName: 'manual' });
                     }}
-                    placeholder="Enter legal full name"
+                    placeholder="Enter full name matching Aadhaar"
                     className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-lg text-xs text-slate-900 focus:outline-none focus:ring-1 focus:ring-slate-900 focus:bg-white"
+                  />
+                </div>
+
+                <div>
+                  <div className="flex items-center justify-between mb-1.5">
+                    <label className="text-xs font-semibold text-slate-700">12-Digit Aadhaar Number *</label>
+                    {fieldSource.aadhaarNumber === 'uiv' && (
+                      <span className="text-[10px] font-medium text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded border border-emerald-200 flex items-center gap-1">
+                        <CheckCircle2 className="w-3 h-3 text-emerald-600" /> Provided through UIV
+                      </span>
+                    )}
+                  </div>
+                  <input
+                    type="text"
+                    required
+                    maxLength={14}
+                    value={formData.aadhaarNumber}
+                    onChange={(e) => {
+                      setFormData({ ...formData, aadhaarNumber: e.target.value });
+                      setFieldSource({ ...fieldSource, aadhaarNumber: 'manual' });
+                    }}
+                    placeholder="XXXX-XXXX-XXXX"
+                    className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-lg text-xs text-slate-900 font-mono focus:outline-none focus:ring-1 focus:ring-slate-900 focus:bg-white"
                   />
                 </div>
 
@@ -462,7 +590,7 @@ export const ThirdPartyApp: React.FC = () => {
 
                 <div>
                   <div className="flex items-center justify-between mb-1.5">
-                    <label className="text-xs font-semibold text-slate-700">Phone Number</label>
+                    <label className="text-xs font-semibold text-slate-700">Mobile Number (Aadhaar Linked) *</label>
                     {fieldSource.phone === 'uiv' && (
                       <span className="text-[10px] font-medium text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded border border-emerald-200 flex items-center gap-1">
                         <CheckCircle2 className="w-3 h-3 text-emerald-600" /> Provided through UIV
@@ -471,41 +599,150 @@ export const ThirdPartyApp: React.FC = () => {
                   </div>
                   <input
                     type="tel"
+                    required
                     value={formData.phone}
                     onChange={(e) => {
                       setFormData({ ...formData, phone: e.target.value });
                       setFieldSource({ ...fieldSource, phone: 'manual' });
                     }}
-                    placeholder="+91 00000 00000"
+                    placeholder="+91 98765 43210"
                     className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-lg text-xs text-slate-900 focus:outline-none focus:ring-1 focus:ring-slate-900 focus:bg-white"
                   />
                 </div>
 
-                <div>
-                  <label className="text-xs font-semibold text-slate-700 block mb-1.5">Scholarship Category</label>
-                  <select
-                    value={formData.category}
-                    onChange={(e) => setFormData({ ...formData, category: e.target.value })}
+                <div className="sm:col-span-2">
+                  <div className="flex items-center justify-between mb-1.5">
+                    <label className="text-xs font-semibold text-slate-700">Permanent Address (Aadhaar Matched) *</label>
+                    {fieldSource.address === 'uiv' && (
+                      <span className="text-[10px] font-medium text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded border border-emerald-200 flex items-center gap-1">
+                        <CheckCircle2 className="w-3 h-3 text-emerald-600" /> Provided through UIV
+                      </span>
+                    )}
+                  </div>
+                  <input
+                    type="text"
+                    required
+                    value={formData.address}
+                    onChange={(e) => {
+                      setFormData({ ...formData, address: e.target.value });
+                      setFieldSource({ ...fieldSource, address: 'manual' });
+                    }}
+                    placeholder="Permanent residential address"
                     className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-lg text-xs text-slate-900 focus:outline-none focus:ring-1 focus:ring-slate-900 focus:bg-white"
-                  >
-                    <option value="General Merit">General Merit (State Technical Stream)</option>
-                    <option value="Economically Weaker Section">Economically Weaker Section (EWS)</option>
-                    <option value="Differently Abled">Differently Abled Students</option>
-                  </select>
+                  />
                 </div>
               </div>
             </div>
 
-            {/* Section 2: Academic Enrollment */}
+            {/* Section 2: Academic Information & Registration */}
             <div className="space-y-4 pt-2">
               <div className="text-xs font-bold uppercase tracking-wider text-slate-400 border-b border-slate-100 pb-2">
-                2. Academic Enrollment
+                2. Academic Information & Registration
+              </div>
+
+              {/* Student Level Switch */}
+              <div className="bg-slate-50 p-3 rounded-lg border border-slate-200 flex items-center justify-between">
+                <div>
+                  <span className="text-xs font-semibold text-slate-800">Student Category / Level</span>
+                  <p className="text-[11px] text-slate-500">Select pre-matric (school) or post-matric (higher education/college)</p>
+                </div>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setFormData({ ...formData, studentLevel: 'pre_matric' })}
+                    className={`px-3 py-1 rounded text-xs font-medium transition-colors ${
+                      formData.studentLevel === 'pre_matric'
+                        ? 'bg-slate-900 text-white'
+                        : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-100'
+                    }`}
+                  >
+                    Pre-Matric
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setFormData({ ...formData, studentLevel: 'post_matric' })}
+                    className={`px-3 py-1 rounded text-xs font-medium transition-colors ${
+                      formData.studentLevel === 'post_matric'
+                        ? 'bg-slate-900 text-white'
+                        : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-100'
+                    }`}
+                  >
+                    Post-Matric
+                  </button>
+                </div>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                {formData.studentLevel === 'pre_matric' ? (
+                  <div>
+                    <div className="flex items-center justify-between mb-1.5">
+                      <label className="text-xs font-semibold text-slate-700">SATS ID (Pre-Matric School Fetch) *</label>
+                      {fieldSource.satsId === 'uiv' && (
+                        <span className="text-[10px] font-medium text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded border border-emerald-200 flex items-center gap-1">
+                          <CheckCircle2 className="w-3 h-3 text-emerald-600" /> Provided through UIV
+                        </span>
+                      )}
+                    </div>
+                    <input
+                      type="text"
+                      value={formData.satsId}
+                      onChange={(e) => {
+                        setFormData({ ...formData, satsId: e.target.value });
+                        setFieldSource({ ...fieldSource, satsId: 'manual' });
+                      }}
+                      placeholder="e.g. SATS-987654321"
+                      className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-lg text-xs text-slate-900 font-mono focus:outline-none focus:ring-1 focus:ring-slate-900 focus:bg-white"
+                    />
+                  </div>
+                ) : (
+                  <>
+                    <div>
+                      <div className="flex items-center justify-between mb-1.5">
+                        <label className="text-xs font-semibold text-slate-700">SSLC / 10th Registration Number *</label>
+                        {fieldSource.sslcRegNumber === 'uiv' && (
+                          <span className="text-[10px] font-medium text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded border border-emerald-200 flex items-center gap-1">
+                            <CheckCircle2 className="w-3 h-3 text-emerald-600" /> Provided through UIV
+                          </span>
+                        )}
+                      </div>
+                      <input
+                        type="text"
+                        value={formData.sslcRegNumber}
+                        onChange={(e) => {
+                          setFormData({ ...formData, sslcRegNumber: e.target.value });
+                          setFieldSource({ ...fieldSource, sslcRegNumber: 'manual' });
+                        }}
+                        placeholder="e.g. 2022SSLC88921"
+                        className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-lg text-xs text-slate-900 font-mono focus:outline-none focus:ring-1 focus:ring-slate-900 focus:bg-white"
+                      />
+                    </div>
+
+                    <div>
+                      <div className="flex items-center justify-between mb-1.5">
+                        <label className="text-xs font-semibold text-slate-700">College / University Reg No (USN / Roll) *</label>
+                        {fieldSource.collegeRegNumber === 'uiv' && (
+                          <span className="text-[10px] font-medium text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded border border-emerald-200 flex items-center gap-1">
+                            <CheckCircle2 className="w-3 h-3 text-emerald-600" /> Provided through UIV
+                          </span>
+                        )}
+                      </div>
+                      <input
+                        type="text"
+                        value={formData.collegeRegNumber}
+                        onChange={(e) => {
+                          setFormData({ ...formData, collegeRegNumber: e.target.value });
+                          setFieldSource({ ...fieldSource, collegeRegNumber: 'manual' });
+                        }}
+                        placeholder="e.g. 1RV22CS104"
+                        className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-lg text-xs text-slate-900 font-mono focus:outline-none focus:ring-1 focus:ring-slate-900 focus:bg-white"
+                      />
+                    </div>
+                  </>
+                )}
+
                 <div className="sm:col-span-2">
                   <div className="flex items-center justify-between mb-1.5">
-                    <label className="text-xs font-semibold text-slate-700">Enrolled College / University *</label>
+                    <label className="text-xs font-semibold text-slate-700">School / College / University Name *</label>
                     {fieldSource.institution === 'uiv' && (
                       <span className="text-[10px] font-medium text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded border border-emerald-200 flex items-center gap-1">
                         <CheckCircle2 className="w-3 h-3 text-emerald-600" /> Provided through UIV
@@ -569,7 +806,7 @@ export const ThirdPartyApp: React.FC = () => {
 
                 <div>
                   <div className="flex items-center justify-between mb-1.5">
-                    <label className="text-xs font-semibold text-slate-700">Current Semester</label>
+                    <label className="text-xs font-semibold text-slate-700">Current Semester / Year</label>
                     {fieldSource.semester === 'uiv' && (
                       <span className="text-[10px] font-medium text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded border border-emerald-200 flex items-center gap-1">
                         <CheckCircle2 className="w-3 h-3 text-emerald-600" /> Provided through UIV
@@ -587,21 +824,227 @@ export const ThirdPartyApp: React.FC = () => {
                     className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-lg text-xs text-slate-900 focus:outline-none focus:ring-1 focus:ring-slate-900 focus:bg-white"
                   />
                 </div>
+
+                <div>
+                  <label className="text-xs font-semibold text-slate-700 block mb-1.5">Admission Mode</label>
+                  <select
+                    value={formData.admissionMode}
+                    onChange={(e) => setFormData({ ...formData, admissionMode: e.target.value })}
+                    className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-lg text-xs text-slate-900 focus:outline-none focus:ring-1 focus:ring-slate-900 focus:bg-white"
+                  >
+                    <option value="Merit / CET">Government Quota / CET / Merit</option>
+                    <option value="COMEDK / State Entrance">State / National Entrance Quota</option>
+                    <option value="Management">Management Quota</option>
+                    <option value="Direct / Lateral">Lateral Entry</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="text-xs font-semibold text-slate-700 block mb-1.5">Residential Status</label>
+                  <select
+                    value={formData.residentialStatus}
+                    onChange={(e) => setFormData({ ...formData, residentialStatus: e.target.value as any })}
+                    className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-lg text-xs text-slate-900 focus:outline-none focus:ring-1 focus:ring-slate-900 focus:bg-white"
+                  >
+                    <option value="Day Scholar">Day Scholar</option>
+                    <option value="Hosteller">Hosteller (Govt / College Hostel)</option>
+                  </select>
+                </div>
+
+                {formData.residentialStatus === 'Hosteller' && (
+                  <div>
+                    <div className="flex items-center justify-between mb-1.5">
+                      <label className="text-xs font-semibold text-slate-700">State Hostel Portal Registration ID *</label>
+                      {fieldSource.hostelId === 'uiv' && (
+                        <span className="text-[10px] font-medium text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded border border-emerald-200 flex items-center gap-1">
+                          <CheckCircle2 className="w-3 h-3 text-emerald-600" /> Provided through UIV
+                        </span>
+                      )}
+                    </div>
+                    <input
+                      type="text"
+                      value={formData.hostelId}
+                      onChange={(e) => {
+                        setFormData({ ...formData, hostelId: e.target.value });
+                        setFieldSource({ ...fieldSource, hostelId: 'manual' });
+                      }}
+                      placeholder="e.g. SHP-KA-2026-H8910"
+                      className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-lg text-xs text-slate-900 font-mono focus:outline-none focus:ring-1 focus:ring-slate-900 focus:bg-white"
+                    />
+                  </div>
+                )}
               </div>
             </div>
 
-            {/* Section 3: Document Attachments */}
+            {/* Section 3: Certificate Verification & E-Attestation */}
+            <div className="space-y-4 pt-2">
+              <div className="text-xs font-bold uppercase tracking-wider text-slate-400 border-b border-slate-100 pb-2 flex items-center justify-between">
+                <span>3. Certificate Verification & E-Attestation</span>
+                <span className="text-[10px] text-slate-400 font-normal">Cross-verified with Revenue Dept & College Nodal Officer</span>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <div className="flex items-center justify-between mb-1.5">
+                    <label className="text-xs font-semibold text-slate-700">Caste / EWS Certificate (15-Digit RD Number) *</label>
+                    {fieldSource.casteRdNumber === 'uiv' && (
+                      <span className="text-[10px] font-medium text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded border border-emerald-200 flex items-center gap-1">
+                        <CheckCircle2 className="w-3 h-3 text-emerald-600" /> Provided through UIV
+                      </span>
+                    )}
+                  </div>
+                  <input
+                    type="text"
+                    maxLength={15}
+                    value={formData.casteRdNumber}
+                    onChange={(e) => {
+                      setFormData({ ...formData, casteRdNumber: e.target.value });
+                      setFieldSource({ ...fieldSource, casteRdNumber: 'manual' });
+                    }}
+                    placeholder="RD0038291048591"
+                    className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-lg text-xs text-slate-900 font-mono focus:outline-none focus:ring-1 focus:ring-slate-900 focus:bg-white"
+                  />
+                  <p className="text-[10px] text-slate-500 mt-1">15-digit RD number from Revenue Department</p>
+                </div>
+
+                <div>
+                  <div className="flex items-center justify-between mb-1.5">
+                    <label className="text-xs font-semibold text-slate-700">Income Certificate (15-Digit RD Number) *</label>
+                    {fieldSource.incomeRdNumber === 'uiv' && (
+                      <span className="text-[10px] font-medium text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded border border-emerald-200 flex items-center gap-1">
+                        <CheckCircle2 className="w-3 h-3 text-emerald-600" /> Provided through UIV
+                      </span>
+                    )}
+                  </div>
+                  <input
+                    type="text"
+                    maxLength={15}
+                    value={formData.incomeRdNumber}
+                    onChange={(e) => {
+                      setFormData({ ...formData, incomeRdNumber: e.target.value });
+                      setFieldSource({ ...fieldSource, incomeRdNumber: 'manual' });
+                    }}
+                    placeholder="RD0047291048382"
+                    className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-lg text-xs text-slate-900 font-mono focus:outline-none focus:ring-1 focus:ring-slate-900 focus:bg-white"
+                  />
+                  <p className="text-[10px] text-slate-500 mt-1">15-digit RD number from Revenue Department</p>
+                </div>
+
+                <div className="sm:col-span-2">
+                  <div className="flex items-center justify-between mb-1.5">
+                    <label className="text-xs font-semibold text-slate-700">College Nodal Officer E-Attestation Number *</label>
+                    {fieldSource.eAttestationNumber === 'uiv' && (
+                      <span className="text-[10px] font-medium text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded border border-emerald-200 flex items-center gap-1">
+                        <CheckCircle2 className="w-3 h-3 text-emerald-600" /> Provided through UIV
+                      </span>
+                    )}
+                  </div>
+                  <input
+                    type="text"
+                    value={formData.eAttestationNumber}
+                    onChange={(e) => {
+                      setFormData({ ...formData, eAttestationNumber: e.target.value });
+                      setFieldSource({ ...fieldSource, eAttestationNumber: 'manual' });
+                    }}
+                    placeholder="e.g. EAT-2026-NODAL-88912"
+                    className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-lg text-xs text-slate-900 font-mono focus:outline-none focus:ring-1 focus:ring-slate-900 focus:bg-white"
+                  />
+                  <p className="text-[10px] text-slate-500 mt-1">Issued after document verification by college nodal verification officer</p>
+                </div>
+              </div>
+            </div>
+
+            {/* Section 4: Additional Identifiers */}
             <div className="space-y-4 pt-2">
               <div className="text-xs font-bold uppercase tracking-wider text-slate-400 border-b border-slate-100 pb-2">
-                3. Required Supporting Documents
+                4. Additional Welfare Identifiers (If Applicable)
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div>
+                  <div className="flex items-center justify-between mb-1.5">
+                    <label className="text-xs font-semibold text-slate-700">FRUITS ID (Farmer Children)</label>
+                    {fieldSource.fruitsId === 'uiv' && (
+                      <span className="text-[10px] font-medium text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded border border-emerald-200 flex items-center gap-1">
+                        <CheckCircle2 className="w-3 h-3 text-emerald-600" /> UIV
+                      </span>
+                    )}
+                  </div>
+                  <input
+                    type="text"
+                    value={formData.fruitsId}
+                    onChange={(e) => {
+                      setFormData({ ...formData, fruitsId: e.target.value });
+                      setFieldSource({ ...fieldSource, fruitsId: 'manual' });
+                    }}
+                    placeholder="e.g. FRUITS-KA-99214"
+                    className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-lg text-xs text-slate-900 font-mono focus:outline-none focus:ring-1 focus:ring-slate-900 focus:bg-white"
+                  />
+                </div>
+
+                <div>
+                  <div className="flex items-center justify-between mb-1.5">
+                    <label className="text-xs font-semibold text-slate-700">NSP OTR Number (Post-Matric)</label>
+                    {fieldSource.nspOtrNumber === 'uiv' && (
+                      <span className="text-[10px] font-medium text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded border border-emerald-200 flex items-center gap-1">
+                        <CheckCircle2 className="w-3 h-3 text-emerald-600" /> UIV
+                      </span>
+                    )}
+                  </div>
+                  <input
+                    type="text"
+                    value={formData.nspOtrNumber}
+                    onChange={(e) => {
+                      setFormData({ ...formData, nspOtrNumber: e.target.value });
+                      setFieldSource({ ...fieldSource, nspOtrNumber: 'manual' });
+                    }}
+                    placeholder="e.g. OTR-2026-881290"
+                    className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-lg text-xs text-slate-900 font-mono focus:outline-none focus:ring-1 focus:ring-slate-900 focus:bg-white"
+                  />
+                </div>
+
+                <div>
+                  <div className="flex items-center justify-between mb-1.5">
+                    <label className="text-xs font-semibold text-slate-700">Labour / Construction ID</label>
+                    {fieldSource.labourCardId === 'uiv' && (
+                      <span className="text-[10px] font-medium text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded border border-emerald-200 flex items-center gap-1">
+                        <CheckCircle2 className="w-3 h-3 text-emerald-600" /> UIV
+                      </span>
+                    )}
+                  </div>
+                  <input
+                    type="text"
+                    value={formData.labourCardId}
+                    onChange={(e) => {
+                      setFormData({ ...formData, labourCardId: e.target.value });
+                      setFieldSource({ ...fieldSource, labourCardId: 'manual' });
+                    }}
+                    placeholder="e.g. KBWWB-2026-9921"
+                    className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-lg text-xs text-slate-900 font-mono focus:outline-none focus:ring-1 focus:ring-slate-900 focus:bg-white"
+                  />
+                </div>
+              </div>
+            </div>
+
+            {/* Section 5: Document Attachments & Direct Verification */}
+            <div className="space-y-4 pt-2">
+              <div className="text-xs font-bold uppercase tracking-wider text-slate-400 border-b border-slate-100 pb-2 flex items-center justify-between">
+                <span>5. Required Documents Checklist & Verification</span>
+                <span className="text-[10px] text-slate-400 font-normal">Aadhaar, Bank Passbook (DBT), Caste/Income, Academic Proofs</span>
               </div>
 
               {authorizedDocuments.length > 0 ? (
                 <div className="space-y-2.5">
+                  <div className="p-3 bg-emerald-50/70 border border-emerald-200 rounded-lg text-emerald-900 text-xs flex items-center justify-between">
+                    <div className="flex items-center gap-2">
+                      <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                      <span><strong>{authorizedDocuments.length} Required Documents</strong> verified and linked via Sovereign Identity Vault</span>
+                    </div>
+                  </div>
                   {authorizedDocuments.map((doc, idx) => (
                     <div
                       key={idx}
-                      className="p-3.5 bg-slate-50 border border-slate-200 rounded-lg flex items-center justify-between"
+                      className="p-3 bg-slate-50 border border-slate-200 rounded-lg flex items-center justify-between"
                     >
                       <div className="flex items-center gap-3">
                         <div className="p-2 bg-emerald-50 text-emerald-700 rounded border border-emerald-100">
@@ -627,31 +1070,37 @@ export const ThirdPartyApp: React.FC = () => {
                   ))}
                 </div>
               ) : (
-                <div className="p-4 bg-slate-50 border border-slate-200/90 rounded-lg space-y-3">
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <div className="text-xs font-semibold text-slate-800">Academic Semester Marks Card / Transcript</div>
-                      <div className="text-[11px] text-slate-500">PDF format, maximum size 5MB</div>
-                    </div>
-                    {manualFile && (
-                      <span className="text-[11px] text-emerald-700 font-medium bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
-                        {manualFile.name}
-                      </span>
-                    )}
+                <div className="space-y-3">
+                  <div className="p-3 bg-amber-50 border border-amber-200 rounded-lg text-amber-900 text-xs">
+                    Please provide required identity, certification, and academic proof documents. You can reuse them securely in 1 click from your UIV Vault.
                   </div>
 
-                  <div className="flex items-center gap-3">
-                    <label className="cursor-pointer inline-flex items-center gap-1.5 px-3 py-1.5 bg-white border border-slate-300 rounded text-xs font-medium text-slate-700 hover:bg-slate-100 transition-colors">
-                      <Upload className="w-3.5 h-3.5 text-slate-500" />
-                      <span>{manualFile ? 'Change File' : 'Upload Manually'}</span>
-                      <input
-                        type="file"
-                        accept=".pdf"
-                        onChange={handleManualFileUpload}
-                        className="hidden"
-                      />
-                    </label>
-                    <span className="text-[11px] text-slate-400">or reuse from UIV Vault using the popup</span>
+                  <div className="p-4 bg-slate-50 border border-slate-200/90 rounded-lg space-y-3">
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <div className="text-xs font-semibold text-slate-800">Academic Semester Marks Card / Bonafide / ID</div>
+                        <div className="text-[11px] text-slate-500">PDF, PNG, JPG (maximum size 10MB)</div>
+                      </div>
+                      {manualFile && (
+                        <span className="text-[11px] text-emerald-700 font-medium bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
+                          {manualFile.name}
+                        </span>
+                      )}
+                    </div>
+
+                    <div className="flex items-center gap-3">
+                      <label className="cursor-pointer inline-flex items-center gap-1.5 px-3 py-1.5 bg-white border border-slate-300 rounded text-xs font-medium text-slate-700 hover:bg-slate-100 transition-colors">
+                        <Upload className="w-3.5 h-3.5 text-slate-500" />
+                        <span>{manualFile ? 'Change File' : 'Upload Manually'}</span>
+                        <input
+                          type="file"
+                          accept=".pdf,image/png,image/jpeg"
+                          onChange={handleManualFileUpload}
+                          className="hidden"
+                        />
+                      </label>
+                      <span className="text-[11px] text-slate-400">or link all required documents from UIV Vault using the popup</span>
+                    </div>
                   </div>
                 </div>
               )}

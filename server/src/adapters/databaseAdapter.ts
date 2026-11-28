@@ -61,8 +61,10 @@ export class DatabaseAdapter {
   private state: DatabaseState;
 
   constructor() {
-    // Always use the workspace root data directory
-    const dataDir = path.resolve(__dirname, '../../data');
+    // Determine project root directory safely
+    const dataDir = fs.existsSync(path.resolve(process.cwd(), 'data'))
+      ? path.resolve(process.cwd(), 'data')
+      : path.resolve(__dirname, '../../data');
     if (!fs.existsSync(dataDir)) {
       fs.mkdirSync(dataDir, { recursive: true });
     }
@@ -107,6 +109,35 @@ export class DatabaseAdapter {
   }
 
   private seedDefaultData(): void {
+    if (this.state.users.length === 0) {
+      this.state.users.push({
+        id: 'u1111111-1111-1111-1111-111111111111',
+        email: 'aarav.sharma@example.edu',
+        password_hash: '$2a$10$0HsDpoSsFRFcLiBGhQBNeeJX7BpDCJlFeko6jOIMfbf49GUdtz.YK', // DemoUser2026!
+        created_at: new Date().toISOString(),
+      });
+    }
+
+    if (this.state.profiles.length === 0) {
+      this.state.profiles.push({
+        id: 'u1111111-1111-1111-1111-111111111111',
+        full_name: 'Aarav Sharma',
+        email: 'aarav.sharma@example.edu',
+        phone: '+91 98765 43210',
+        date_of_birth: '2003-08-15',
+        address_line: '42, Indiranagar 100ft Road',
+        city: 'Bengaluru',
+        state: 'Karnataka',
+        postal_code: '560038',
+        institution: 'State Institute of Engineering & Technology',
+        degree: 'Bachelor of Technology (B.Tech)',
+        branch: 'Computer Science & Engineering',
+        semester: '6th Semester',
+        created_at: new Date().toISOString(),
+        updated_at: new Date().toISOString(),
+      });
+    }
+
     if (this.state.applications.length === 0) {
       const scholarshipApp: DemoApplication = {
         id: 'a1111111-1111-1111-1111-111111111111',

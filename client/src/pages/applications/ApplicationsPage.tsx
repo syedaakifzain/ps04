@@ -63,9 +63,9 @@ export const ApplicationsPage: React.FC = () => {
             <FileSpreadsheet className="w-4 h-4" />
             <span>Opportunity Catalogue</span>
           </div>
-          <h1 className="text-xl font-bold text-slate-900">Demo Applications & Readiness</h1>
+          <h1 className="text-xl font-bold text-slate-900">Applications & Readiness</h1>
           <p className="text-xs text-slate-500 mt-0.5">
-            Test how your sovereign profile and uploaded documents enable zero-friction autofill for grants and jobs.
+            Check your profile readiness score and apply with one-click autofill from your vault.
           </p>
         </div>
       </div>

@@ -83,8 +83,8 @@ export const Login: React.FC = () => {
           onClick={handleFillDemo}
           className="w-full py-2 px-3 bg-slate-700/50 hover:bg-slate-700 border border-slate-600 text-slate-300 rounded-xl text-xs flex items-center justify-center gap-2 transition-colors"
         >
-          <Sparkles className="w-3.5 h-3.5 text-amber-400" />
-          <span>Autofill Demo Account (Aarav Sharma)</span>
+          <Sparkles className="w-3.5 h-3.5 text-emerald-400" />
+          <span>Quick Login with Sample Account</span>
         </button>
       </div>
 

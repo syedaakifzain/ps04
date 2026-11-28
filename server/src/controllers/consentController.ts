@@ -122,9 +122,22 @@ export class ConsentController {
   public revoke(req: AuthenticatedRequest, res: Response, next: NextFunction): void {
     try {
       const { id } = req.params;
-      consentService.revokeConsent(id, req.user!.id);
+      const { revoke_fields, revoke_document_ids } = req.body || {};
+      const result = consentService.revokeConsent(
+        id,
+        req.user!.id,
+        revoke_fields,
+        revoke_document_ids
+      );
       res.status(200).json({
-        data: { success: true, message: 'Consent successfully revoked' },
+        data: {
+          success: true,
+          message: result.allRevoked
+            ? 'Consent successfully and fully revoked'
+            : 'Selected scopes successfully revoked',
+          consent: result.consent,
+          all_revoked: result.allRevoked,
+        },
       });
     } catch (err) {
       next(err);

@@ -180,9 +180,21 @@ class ApiClient {
     return this.request<{ consents: ConsentRecord[] }>('/consents');
   }
 
-  public async revokeConsent(id: string) {
-    return this.request<{ success: boolean; message: string }>(`/consents/${id}/revoke`, {
+  public async revokeConsent(
+    id: string,
+    options?: { revokeFields?: string[]; revokeDocumentIds?: string[] }
+  ) {
+    return this.request<{
+      success: boolean;
+      message: string;
+      consent?: ConsentRecord;
+      all_revoked?: boolean;
+    }>(`/consents/${id}/revoke`, {
       method: 'POST',
+      body: JSON.stringify({
+        revoke_fields: options?.revokeFields,
+        revoke_document_ids: options?.revokeDocumentIds,
+      }),
     });
   }
 

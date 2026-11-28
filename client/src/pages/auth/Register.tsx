@@ -4,9 +4,9 @@ import { useAuth } from '../../app/providers/AuthContext';
 import { AlertCircle } from 'lucide-react';
 
 export const Register: React.FC = () => {
-  const [fullName, setFullName] = useState('Aarav Sharma');
-  const [email, setEmail] = useState('aarav.sharma@example.edu');
-  const [password, setPassword] = useState('DemoUser2026!');
+  const [fullName, setFullName] = useState('');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const { register } = useAuth();
