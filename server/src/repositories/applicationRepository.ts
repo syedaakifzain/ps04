@@ -4,10 +4,13 @@ import { DemoApplication, ApplicationRequirement } from '@unified-vault/shared';
 export class ApplicationRepository {
   public findAll(): DemoApplication[] {
     const state = dbAdapter.getState();
-    return state.applications.map((app) => ({
-      ...app,
-      requirements: state.application_requirements.filter((r) => r.application_id === app.id),
-    }));
+    // Phase 2.4: Hide disabled applications from catalogue
+    return state.applications
+      .filter((app) => app.enabled)
+      .map((app) => ({
+        ...app,
+        requirements: state.application_requirements.filter((r) => r.application_id === app.id),
+      }));
   }
 
   public findById(id: string): DemoApplication | undefined {

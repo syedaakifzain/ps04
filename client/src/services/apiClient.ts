@@ -44,6 +44,14 @@ class ApiClient {
     });
 
     if (!res.ok) {
+      if (res.status === 401 && !endpoint.startsWith('/auth/login') && !endpoint.startsWith('/auth/register')) {
+        // Phase 2.2: Auto-logout on any 401 and redirect to login
+        this.clearToken();
+        if (window.location.pathname !== '/login') {
+          window.location.href = '/login?expired=true';
+        }
+      }
+
       let errData: any;
       try {
         errData = await res.json();

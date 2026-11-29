@@ -60,6 +60,7 @@ export interface DatabaseState {
 export class DatabaseAdapter {
   private dbPath: string;
   private state: DatabaseState;
+  private saveTimeout: NodeJS.Timeout | null = null;
 
   constructor() {
     // Determine data directory from central config (server package root or DATA_DIR)
@@ -70,18 +71,15 @@ export class DatabaseAdapter {
     this.dbPath = path.join(dataDir, 'db.json');
     this.state = this.loadState();
     this.seedDefaultData();
+
+    // Flush any pending saves on exit
+    process.on('beforeExit', () => {
+      this.flushSync();
+    });
   }
 
   private loadState(): DatabaseState {
-    if (fs.existsSync(this.dbPath)) {
-      try {
-        const raw = fs.readFileSync(this.dbPath, 'utf8');
-        return JSON.parse(raw);
-      } catch (e) {
-        console.error('Error reading db.json, initializing fresh store', e);
-      }
-    }
-    return {
+    const defaultState: DatabaseState = {
       users: [],
       profiles: [],
       documents: [],
@@ -95,12 +93,70 @@ export class DatabaseAdapter {
       consent_documents: [],
       access_logs: [],
     };
+
+    if (fs.existsSync(this.dbPath)) {
+      try {
+        const raw = fs.readFileSync(this.dbPath, 'utf8');
+        const parsed = JSON.parse(raw);
+
+        // Phase 2.5: Validate loaded shape and ensure all collections exist
+        const loaded: DatabaseState = {
+          users: Array.isArray(parsed.users) ? parsed.users : [],
+          profiles: Array.isArray(parsed.profiles) ? parsed.profiles : [],
+          documents: Array.isArray(parsed.documents) ? parsed.documents : [],
+          applications: Array.isArray(parsed.applications) ? parsed.applications : [],
+          application_requirements: Array.isArray(parsed.application_requirements) ? parsed.application_requirements : [],
+          consent_requests: Array.isArray(parsed.consent_requests) ? parsed.consent_requests : [],
+          consent_request_fields: Array.isArray(parsed.consent_request_fields) ? parsed.consent_request_fields : [],
+          consent_request_documents: Array.isArray(parsed.consent_request_documents) ? parsed.consent_request_documents : [],
+          consents: Array.isArray(parsed.consents) ? parsed.consents : [],
+          consent_fields: Array.isArray(parsed.consent_fields) ? parsed.consent_fields : [],
+          consent_documents: Array.isArray(parsed.consent_documents) ? parsed.consent_documents : [],
+          access_logs: Array.isArray(parsed.access_logs) ? parsed.access_logs : [],
+        };
+
+        return loaded;
+      } catch (e) {
+        // Phase 2.5: Do not overwrite corrupt db.json
+        const timestamp = Date.now();
+        const backupPath = `${this.dbPath}.corrupt-${timestamp}`;
+        try {
+          fs.copyFileSync(this.dbPath, backupPath);
+          console.error(`[DB CORRUPTION]: Existing database was corrupted. Copied to ${backupPath}`);
+        } catch {
+          // ignore copy error
+        }
+
+        if (process.env.RESET_ON_CORRUPT !== 'true') {
+          throw new Error(`[FATAL DB ERROR]: Corrupt db.json detected. Backed up to ${backupPath}. Set RESET_ON_CORRUPT=true to overwrite.`);
+        }
+      }
+    }
+    return defaultState;
   }
 
   public saveState(): void {
-    const tempPath = `${this.dbPath}.tmp`;
-    fs.writeFileSync(tempPath, JSON.stringify(this.state, null, 2), 'utf8');
-    fs.renameSync(tempPath, this.dbPath);
+    // Phase 2.5: Debounce writes (100ms) with atomic temp rename pattern
+    if (this.saveTimeout) {
+      clearTimeout(this.saveTimeout);
+    }
+    this.saveTimeout = setTimeout(() => {
+      this.flushSync();
+    }, 100);
+  }
+
+  public flushSync(): void {
+    if (this.saveTimeout) {
+      clearTimeout(this.saveTimeout);
+      this.saveTimeout = null;
+    }
+    try {
+      const tempPath = `${this.dbPath}.tmp`;
+      fs.writeFileSync(tempPath, JSON.stringify(this.state, null, 2), 'utf8');
+      fs.renameSync(tempPath, this.dbPath);
+    } catch (err) {
+      console.error('[DB WRITE ERROR]: Failed to persist database state', err);
+    }
   }
 
   public getState(): DatabaseState {

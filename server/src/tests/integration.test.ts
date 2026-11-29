@@ -130,7 +130,7 @@ test('FS-PS04 Full End-to-End System Integration Test', async (t) => {
         [],
         'https://attacker-phishing-site.com/steal'
       );
-    }, /Invalid callback URL/);
+    }, /Callback URL origin.*is not authorized/);
 
     // Valid callback URL from third-party app
     const validCallback = 'http://localhost:5174/?form_id=scholarship_2026';
@@ -235,15 +235,30 @@ test('FS-PS04 Full End-to-End System Integration Test', async (t) => {
       []
     );
 
-    // Grant with expired timestamp in the past
+    // Reject grant with past date (Phase 1.3 requirement: must be future date or 400)
     const pastDate = new Date(Date.now() - 3600 * 1000).toISOString();
+    assert.throws(() => {
+      consentService.grantConsent(
+        expReq.id,
+        userAId,
+        ['full_name'],
+        [],
+        pastDate
+      );
+    }, /expires_at must parse to a valid date and be in the future/);
+
+    // Grant with valid 1-second expiry
+    const futureDate = new Date(Date.now() + 100).toISOString();
     const expConsent = consentService.grantConsent(
       expReq.id,
       userAId,
       ['full_name'],
       [],
-      pastDate
+      futureDate
     );
+
+    // Wait for expiration
+    await new Promise((r) => setTimeout(r, 150));
 
     // Retrieval must be rejected as expired
     await assert.rejects(async () => {
@@ -271,10 +286,10 @@ test('FS-PS04 Full End-to-End System Integration Test', async (t) => {
   });
 
   await t.test('10. Audit & Activity: Verify immutable log trail across all actions', async () => {
-    const logs = auditService.getLogs(userAId);
-    assert.ok(logs.length >= 6, 'Audit logs must capture events');
+    const { logs, total } = auditService.getLogs(userAId);
+    assert.ok(total >= 6, 'Audit logs must capture events');
 
-    const eventTypes = logs.map((l) => l.event_type);
+    const eventTypes = logs.map((l: any) => l.event_type);
     assert.ok(eventTypes.includes('consent_requested'));
     assert.ok(eventTypes.includes('consent_granted'));
     assert.ok(eventTypes.includes('consent_denied'));

@@ -19,7 +19,11 @@ export const authenticate = (req: AuthenticatedRequest, res: Response, next: Nex
   const token = authHeader.split(' ')[1];
 
   try {
-    const decoded = jwt.verify(token, config.jwtSecret) as AuthenticatedUser;
+    const decoded = jwt.verify(token, config.jwtSecret, {
+      algorithms: ['HS256'],
+      issuer: 'unified-identity-vault',
+      audience: 'uiv-client',
+    }) as AuthenticatedUser;
     req.user = decoded;
     next();
   } catch (err) {
