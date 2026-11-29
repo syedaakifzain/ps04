@@ -1,5 +1,6 @@
 import fs from 'fs';
 import path from 'path';
+import { config } from '../config';
 import {
   UserProfile,
   VaultDocument,
@@ -61,10 +62,8 @@ export class DatabaseAdapter {
   private state: DatabaseState;
 
   constructor() {
-    // Determine project root directory safely
-    const dataDir = fs.existsSync(path.resolve(process.cwd(), 'data'))
-      ? path.resolve(process.cwd(), 'data')
-      : path.resolve(__dirname, '../../data');
+    // Determine data directory from central config (server package root or DATA_DIR)
+    const dataDir = config.dataDir;
     if (!fs.existsSync(dataDir)) {
       fs.mkdirSync(dataDir, { recursive: true });
     }

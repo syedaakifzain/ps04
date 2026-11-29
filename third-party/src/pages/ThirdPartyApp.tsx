@@ -27,8 +27,8 @@ import {
   Check,
 } from 'lucide-react';
 
-const API_BASE_URL = 'http://localhost:5001/api';
-const UIV_BASE_URL = 'http://localhost:5173';
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5001/api';
+const UIV_BASE_URL = import.meta.env.VITE_UIV_BASE_URL || 'http://localhost:5173';
 
 // Institutional Scholarship Context
 const SCHOLARSHIP_DETAILS = {

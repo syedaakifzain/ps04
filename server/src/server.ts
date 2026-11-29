@@ -1,5 +1,7 @@
 import { app } from './app';
-import { config } from './config';
+import { config, validateStartupConfig } from './config';
+
+validateStartupConfig();
 
 const server = app.listen(config.port, '0.0.0.0', () => {
   console.log(`[SERVER]: Unified Digital Identity & Document Vault API running on http://localhost:${config.port}`);

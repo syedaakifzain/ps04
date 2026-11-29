@@ -40,5 +40,7 @@ lerna-debug.log*
 vault_storage/
 server/vault_storage/
 server/data/
+data/
+*.tmp
 server/*.db
 server/*.sqlite
