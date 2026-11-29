@@ -29,6 +29,9 @@ import {
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5001/api';
 const UIV_BASE_URL = import.meta.env.VITE_UIV_BASE_URL || 'http://localhost:5173';
+// Note: In production, recipient secrets are stored on backend servers.
+// In this simulated frontend portal, the demo recipient key is supplied via VITE env.
+const RECIPIENT_KEY = import.meta.env.VITE_RECIPIENT_KEY || 'demo-recipient-key-state-merit-2026';
 
 // Institutional Scholarship Context
 const SCHOLARSHIP_DETAILS = {
@@ -138,26 +141,15 @@ export const ThirdPartyApp: React.FC = () => {
   const [submitted, setSubmitted] = useState(false);
   const [applicationRef, setApplicationRef] = useState<string>('');
 
-  // Check URL params on mount (for return redirect from UIV: ?request_id=...&consent_id=...&status=...)
+  // Check URL params on mount: Phase 1.4b/1.5: NEVER trust consent_id or status from URL query.
+  // Instead, treat request_id as an unverified token and verify status with the authenticated status API.
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const reqId = params.get('request_id');
-    const conId = params.get('consent_id');
-    const status = params.get('status');
 
     if (reqId) {
       setUivRequestId(reqId);
-      if (status === 'granted' && conId) {
-        setUivConsentId(conId);
-        setConsentStatus('granted');
-        setStatusMessage('Application fields populated with verified identity data from Unified Identity Vault.');
-        fetchAuthorizedData(conId);
-      } else if (status === 'denied') {
-        setConsentStatus('denied');
-        setStatusMessage('Identity authorization was declined in UIV. You may complete and attach documents manually.');
-      } else {
-        pollRequestStatus(reqId);
-      }
+      pollRequestStatus(reqId);
 
       // Clean the query string without reloading
       window.history.replaceState({}, document.title, window.location.pathname);
@@ -166,16 +158,22 @@ export const ThirdPartyApp: React.FC = () => {
 
   const pollRequestStatus = async (reqId: string) => {
     try {
-      const res = await fetch(`${API_BASE_URL}/consent-requests/${reqId}/status`);
+      const res = await fetch(`${API_BASE_URL}/consent-requests/${reqId}/status`, {
+        headers: {
+          'x-recipient-id': SCHOLARSHIP_DETAILS.recipientId,
+          'x-recipient-key': RECIPIENT_KEY,
+        },
+      });
       const json = await res.json();
       if (res.ok && json.data) {
         if (json.data.status === 'granted' && json.data.consent_id) {
           setUivConsentId(json.data.consent_id);
           setConsentStatus('granted');
+          setStatusMessage('Application fields populated with verified identity data from Unified Identity Vault.');
           fetchAuthorizedData(json.data.consent_id);
         } else if (json.data.status === 'denied') {
           setConsentStatus('denied');
-          setStatusMessage('Data authorization request was declined by the applicant.');
+          setStatusMessage('Identity authorization was declined in UIV. You may complete and attach documents manually.');
         } else {
           setConsentStatus('pending');
         }
@@ -194,10 +192,15 @@ export const ThirdPartyApp: React.FC = () => {
 
       const res = await fetch(`${API_BASE_URL}/consent-requests`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          'x-recipient-id': SCHOLARSHIP_DETAILS.recipientId,
+          'x-recipient-key': RECIPIENT_KEY,
+        },
         body: JSON.stringify({
           application_id: SCHOLARSHIP_DETAILS.applicationId,
           recipient_id: SCHOLARSHIP_DETAILS.recipientId,
+          owner_id: 'u1111111-1111-1111-1111-111111111111', // Synthetic demo student owner
           purpose: SCHOLARSHIP_DETAILS.purpose,
           requested_fields: SCHOLARSHIP_DETAILS.requestedProfileFields,
           requested_document_categories: SCHOLARSHIP_DETAILS.requestedDocCategories,
@@ -229,6 +232,7 @@ export const ThirdPartyApp: React.FC = () => {
       const res = await fetch(`${API_BASE_URL}/third-party/consents/${consentId}/profile`, {
         headers: {
           'x-recipient-id': SCHOLARSHIP_DETAILS.recipientId,
+          'x-recipient-key': RECIPIENT_KEY,
         },
       });
 
@@ -278,6 +282,7 @@ export const ThirdPartyApp: React.FC = () => {
         const docRes = await fetch(`${API_BASE_URL}/third-party/consents/${consentId}/documents`, {
           headers: {
             'x-recipient-id': SCHOLARSHIP_DETAILS.recipientId,
+            'x-recipient-key': RECIPIENT_KEY,
           },
         });
         const docJson = await docRes.json();
@@ -369,6 +374,7 @@ export const ThirdPartyApp: React.FC = () => {
       const res = await fetch(`${API_BASE_URL}/third-party/consents/${uivConsentId}/profile`, {
         headers: {
           'x-recipient-id': SCHOLARSHIP_DETAILS.recipientId,
+          'x-recipient-key': RECIPIENT_KEY,
         },
       });
 
@@ -402,6 +408,7 @@ export const ThirdPartyApp: React.FC = () => {
       const response = await fetch(streamUrl, {
         headers: {
           'x-recipient-id': SCHOLARSHIP_DETAILS.recipientId,
+          'x-recipient-key': RECIPIENT_KEY,
         },
       });
 

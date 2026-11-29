@@ -1,24 +1,29 @@
 import { Request, Response, NextFunction } from 'express';
 import { consentService } from '../services/consentService';
 import { AuthenticatedRequest } from '../types';
+import { RecipientAuthenticatedRequest } from '../middleware/recipientAuth';
+import { HttpError } from '../utils/httpErrors';
 
 export class ConsentController {
-  public createRequest(req: AuthenticatedRequest, res: Response, next: NextFunction): void {
+  public createRequest(req: RecipientAuthenticatedRequest, res: Response, next: NextFunction): void {
     try {
-      const { application_id, recipient_id, purpose, requested_fields, requested_document_categories, callback_url } = req.body;
-      const owner_id = req.user ? req.user.id : (req.body.owner_id || 'u1111111-1111-1111-1111-111111111111');
+      const { application_id, purpose, requested_fields, requested_document_categories, callback_url, owner_id } = req.body;
+      const recipientId = req.recipient ? req.recipient.id : (req.body.recipient_id || req.headers['x-recipient-id']);
 
-      if (!application_id || !recipient_id || !purpose) {
-        res.status(400).json({
-          error: { code: 'VALIDATION_ERROR', message: 'application_id, recipient_id, and purpose are required' },
-        });
-        return;
+      if (!application_id || !recipientId || !purpose) {
+        throw new HttpError(400, 'VALIDATION_ERROR', 'application_id, recipient_id, and purpose are required');
+      }
+
+      // Explicit owner identification required: no hardcoded fallback
+      const targetOwnerId = owner_id || (req as any).user?.id;
+      if (!targetOwnerId) {
+        throw new HttpError(400, 'MISSING_OWNER_ID', 'owner_id must be explicitly provided in request body or via authenticated user session');
       }
 
       const request = consentService.createRequest(
-        owner_id,
+        targetOwnerId,
         application_id,
-        recipient_id,
+        recipientId,
         purpose,
         requested_fields || [],
         requested_document_categories || [],
@@ -33,16 +38,18 @@ export class ConsentController {
     }
   }
 
-  public getRequestStatus(req: Request, res: Response, next: NextFunction): void {
+  public getRequestStatus(req: RecipientAuthenticatedRequest, res: Response, next: NextFunction): void {
     try {
       const { id } = req.params;
-      const request = consentService.getRequestPublic(id);
+      const recipientId = req.recipient ? req.recipient.id : (req.headers['x-recipient-id'] as string);
+
+      const request = consentService.getRequestPublic(id, recipientId);
       
       // If granted, also look up the corresponding active consent ID
       let consentId: string | null = null;
       if (request.status === 'granted') {
         const consent = consentService.getConsentByRequestId(id);
-        if (consent) {
+        if (consent && consent.status === 'active') {
           consentId = consent.id;
         }
       }
@@ -78,14 +85,15 @@ export class ConsentController {
   public grant(req: AuthenticatedRequest, res: Response, next: NextFunction): void {
     try {
       const { id } = req.params;
-      const { selected_fields, selected_document_ids, expires_at } = req.body;
+      const { selected_fields, selected_document_ids, expires_at, expires_in_hours } = req.body;
 
       const consent = consentService.grantConsent(
         id,
         req.user!.id,
         selected_fields || [],
         selected_document_ids || [],
-        expires_at
+        expires_at,
+        expires_in_hours
       );
 
       res.status(200).json({

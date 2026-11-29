@@ -47,6 +47,10 @@ export const PROFILE_FIELD_LABELS: Record<string, string> = {
   labour_card_id: 'Building / Other Construction Workers (BOCW) Labour ID',
 };
 
+export const PROFILE_FIELD_KEYS = Object.keys(PROFILE_FIELD_LABELS) as (keyof typeof PROFILE_FIELD_LABELS)[];
+
+export const DOCUMENT_CATEGORY_KEYS = DOCUMENT_CATEGORIES.map((c) => c.key);
+
 export const ALLOWED_MIME_TYPES = [
   'application/pdf',
   'image/png',

@@ -86,8 +86,9 @@ export const ConsentReviewPage: React.FC = () => {
     });
   };
 
+  // Phase 1.5: Must use ONLY request.callback_url returned by the server. Ignore query param.
   const getEffectiveCallbackUrl = () => {
-    return queryCallbackUrl || request?.callback_url || null;
+    return request?.callback_url || null;
   };
 
   const handleGrant = async () => {
@@ -100,27 +101,22 @@ export const ConsentReviewPage: React.FC = () => {
     setProcessing(true);
     setErrorMsg(null);
 
-    let expiresAt: string | null = null;
-    if (expiryHours !== 'never') {
-      const d = new Date();
-      d.setHours(d.getHours() + parseInt(expiryHours, 10));
-      expiresAt = d.toISOString();
-    }
+    const expiresInHours = expiryHours === 'never' ? null : parseInt(expiryHours, 10);
 
     try {
-      const res = await api.grantConsent(
+      await api.grantConsent(
         id,
         Array.from(selectedFields),
         Array.from(selectedDocIds),
-        expiresAt
+        null,
+        expiresInHours
       );
 
       const callback = getEffectiveCallbackUrl();
       if (callback) {
-        // Build return URL with authorized request_id and consent_id
+        // Phase 1.5: Never redirect with consent_id in query string. Portal obtains consent via status endpoint.
         const redirectUrl = new URL(callback);
         redirectUrl.searchParams.set('request_id', id);
-        redirectUrl.searchParams.set('consent_id', res.consent.id);
         redirectUrl.searchParams.set('status', 'granted');
         window.location.href = redirectUrl.toString();
         return;

@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import multer from 'multer';
 import { authenticate } from '../middleware/authenticate';
+import { authenticateRecipient } from '../middleware/recipientAuth';
 import { authController } from '../controllers/authController';
 import { profileController } from '../controllers/profileController';
 import { documentController } from '../controllers/documentController';
@@ -42,22 +43,18 @@ apiRouter.get('/applications/:id', authenticate, (req, res, next) => application
 apiRouter.get('/applications/:id/readiness', authenticate, (req, res, next) => applicationController.getReadiness(req, res, next));
 
 // Consent Request routes
-apiRouter.post('/consent-requests', (req, res, next) => {
-  // Allow authenticated users OR third-party portals with owner_id specified
-  if (req.headers.authorization) {
-    return authenticate(req, res, () => consentController.createRequest(req as any, res, next));
-  }
-  return consentController.createRequest(req as any, res, next);
-});
+// Phase 1.1 & 1.4: Require recipient authentication for creating requests and checking status
+apiRouter.post('/consent-requests', authenticateRecipient, (req, res, next) => consentController.createRequest(req as any, res, next));
 apiRouter.get('/consent-requests/:id', authenticate, (req, res, next) => consentController.getRequest(req, res, next));
-apiRouter.get('/consent-requests/:id/status', (req, res, next) => consentController.getRequestStatus(req, res, next));
+apiRouter.get('/consent-requests/:id/status', authenticateRecipient, (req, res, next) => consentController.getRequestStatus(req as any, res, next));
 apiRouter.post('/consent-requests/:id/grant', authenticate, (req, res, next) => consentController.grant(req, res, next));
 apiRouter.post('/consent-requests/:id/deny', authenticate, (req, res, next) => consentController.deny(req, res, next));
 
 // Third-party retrieval routes
-apiRouter.get('/third-party/consents/:consentId/profile', (req, res, next) => retrievalController.getAuthorizedProfile(req, res, next));
-apiRouter.get('/third-party/consents/:consentId/documents', (req, res, next) => retrievalController.getAuthorizedDocumentsList(req, res, next));
-apiRouter.get('/third-party/consents/:consentId/documents/:documentId', (req, res, next) => retrievalController.getAuthorizedDocument(req, res, next));
+// Phase 1.1: Must be authenticated with recipient key
+apiRouter.get('/third-party/consents/:consentId/profile', authenticateRecipient, (req, res, next) => retrievalController.getAuthorizedProfile(req, res, next));
+apiRouter.get('/third-party/consents/:consentId/documents', authenticateRecipient, (req, res, next) => retrievalController.getAuthorizedDocumentsList(req, res, next));
+apiRouter.get('/third-party/consents/:consentId/documents/:documentId', authenticateRecipient, (req, res, next) => retrievalController.getAuthorizedDocument(req, res, next));
 
 // Consent Management routes
 apiRouter.get('/consents', authenticate, (req, res, next) => consentController.listConsents(req, res, next));

@@ -157,7 +157,8 @@ class ApiClient {
     id: string,
     selectedFields: string[],
     selectedDocumentIds: string[],
-    expiresAt?: string | null
+    expiresAt?: string | null,
+    expiresInHours?: number | null
   ) {
     return this.request<{ consent: ConsentRecord }>(`/consent-requests/${id}/grant`, {
       method: 'POST',
@@ -165,6 +166,7 @@ class ApiClient {
         selected_fields: selectedFields,
         selected_document_ids: selectedDocumentIds,
         expires_at: expiresAt,
+        expires_in_hours: expiresInHours,
       }),
     });
   }

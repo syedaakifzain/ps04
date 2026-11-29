@@ -3,7 +3,12 @@ import { consentRepository } from '../repositories/consentRepository';
 import { applicationRepository } from '../repositories/applicationRepository';
 import { documentRepository } from '../repositories/documentRepository';
 import { auditRepository } from '../repositories/auditRepository';
-import { ConsentRequest, ConsentRecord } from '@unified-vault/shared';
+import { ConsentRequest, ConsentRecord, PROFILE_FIELD_KEYS, DOCUMENT_CATEGORIES } from '@unified-vault/shared';
+import { HttpError } from '../utils/httpErrors';
+import { config } from '../config';
+
+const VALID_FIELD_SET = new Set<string>(PROFILE_FIELD_KEYS);
+const VALID_CATEGORY_SET = new Set<string>(DOCUMENT_CATEGORIES.map((c) => c.key));
 
 export class ConsentService {
   public createRequest(
@@ -16,32 +21,29 @@ export class ConsentService {
     callbackUrl?: string | null
   ): ConsentRequest {
     const app = applicationRepository.findById(applicationId);
-    if (!app) {
-      const error: any = new Error('Invalid application ID');
-      error.status = 400;
-      error.code = 'INVALID_APPLICATION';
-      throw error;
+    if (!app || !app.enabled) {
+      throw new HttpError(400, 'INVALID_APPLICATION', 'Application does not exist or has been disabled');
     }
 
-    // Validate callbackUrl if provided: must be a local or trusted host (http://localhost:* or http://127.0.0.1:*)
+    // Validate callbackUrl if provided: must match allowed origins from config
     if (callbackUrl) {
       let parsed: URL;
       try {
         parsed = new URL(callbackUrl);
       } catch {
-        const error: any = new Error('Malformed callback URL');
-        error.status = 400;
-        error.code = 'MALFORMED_CALLBACK_URL';
-        throw error;
+        throw new HttpError(400, 'MALFORMED_CALLBACK_URL', 'Malformed callback URL');
       }
-      const isLocal = parsed.hostname === 'localhost' || parsed.hostname === '127.0.0.1';
-      if (!isLocal) {
-        const error: any = new Error('Invalid callback URL: must target trusted client origin');
-        error.status = 400;
-        error.code = 'INVALID_CALLBACK_URL';
-        throw error;
+
+      const origin = parsed.origin;
+      const isAllowed = config.allowedCallbackOrigins.includes(origin);
+      if (!isAllowed) {
+        throw new HttpError(400, 'INVALID_CALLBACK_URL', `Callback URL origin '${origin}' is not authorized.`);
       }
     }
+
+    // Deduplicate requested fields & categories
+    const sanitizedFields = Array.from(new Set(requestedFields.filter((f) => VALID_FIELD_SET.has(f))));
+    const sanitizedCategories = Array.from(new Set(requestedDocumentCategories.filter((c) => VALID_CATEGORY_SET.has(c))));
 
     const requestId = uuidv4();
     const now = new Date().toISOString();
@@ -56,14 +58,14 @@ export class ConsentService {
       callback_url: callbackUrl || null,
       created_at: now,
       updated_at: now,
-      requested_fields: requestedFields,
-      requested_document_categories: requestedDocumentCategories,
+      requested_fields: sanitizedFields,
+      requested_document_categories: sanitizedCategories,
     };
 
     const created = consentRepository.createRequest(
       requestRecord,
-      requestedFields,
-      requestedDocumentCategories
+      sanitizedFields,
+      sanitizedCategories
     );
 
     auditRepository.log({
@@ -85,31 +87,28 @@ export class ConsentService {
   public getRequest(requestId: string, currentUserId: string): ConsentRequest {
     const req = consentRepository.findRequestById(requestId);
     if (!req) {
-      const error: any = new Error('Consent request not found');
-      error.status = 404;
-      error.code = 'REQUEST_NOT_FOUND';
-      throw error;
+      throw new HttpError(404, 'REQUEST_NOT_FOUND', 'Consent request not found');
     }
 
     // Must be requested for current user or demo recipient
     if (req.owner_id !== currentUserId && req.recipient_id !== currentUserId) {
-      const error: any = new Error('Unauthorized to view this consent request');
-      error.status = 403;
-      error.code = 'ACCESS_DENIED';
-      throw error;
+      throw new HttpError(403, 'ACCESS_DENIED', 'Unauthorized to view this consent request');
     }
 
     return req;
   }
 
-  public getRequestPublic(requestId: string): ConsentRequest {
+  public getRequestPublic(requestId: string, recipientId?: string): ConsentRequest {
     const req = consentRepository.findRequestById(requestId);
     if (!req) {
-      const error: any = new Error('Consent request not found');
-      error.status = 404;
-      error.code = 'REQUEST_NOT_FOUND';
-      throw error;
+      throw new HttpError(404, 'REQUEST_NOT_FOUND', 'Consent request not found');
     }
+
+    // Scoped to recipient if specified (Phase 1.4)
+    if (recipientId && req.recipient_id !== recipientId) {
+      throw new HttpError(403, 'ACCESS_DENIED', 'This consent request was created by a different recipient');
+    }
+
     return req;
   }
 
@@ -118,38 +117,67 @@ export class ConsentService {
     ownerId: string,
     selectedFields: string[],
     selectedDocumentIds: string[],
-    expiresAt?: string | null
+    expiresAt?: string | null,
+    expiresInHours?: number | null
   ): ConsentRecord {
     const req = this.getRequest(requestId, ownerId);
 
     if (req.owner_id !== ownerId) {
-      const error: any = new Error('Only the identity owner can grant consent');
-      error.status = 403;
-      error.code = 'OWNER_MISMATCH';
-      throw error;
+      throw new HttpError(403, 'OWNER_MISMATCH', 'Only the identity owner can grant consent');
     }
 
     if (req.status !== 'pending') {
-      const error: any = new Error(`Cannot grant consent on request with status '${req.status}'`);
-      error.status = 400;
-      error.code = 'INVALID_REQUEST_STATUS';
-      throw error;
+      throw new HttpError(400, 'INVALID_REQUEST_STATUS', `Cannot grant consent on request with status '${req.status}'`);
     }
 
-    // Verify all selected document IDs actually belong to the owner
-    const userDocs = documentRepository.findByOwnerId(ownerId);
-    const userDocIds = new Set(userDocs.map((d) => d.id));
-    for (const docId of selectedDocumentIds) {
-      if (!userDocIds.has(docId)) {
-        const error: any = new Error(`Document ID '${docId}' does not belong to the authenticated owner`);
-        error.status = 403;
-        error.code = 'DOCUMENT_OWNERSHIP_MISMATCH';
-        throw error;
+    // Phase 1.6: Granted scope validation against shared allowlist and request scope
+    const reqFieldsSet = new Set(req.requested_fields || []);
+    const deduplicatedFields = Array.from(new Set(selectedFields));
+
+    for (const field of deduplicatedFields) {
+      if (!VALID_FIELD_SET.has(field)) {
+        throw new HttpError(400, 'UNKNOWN_FIELD_KEY', `Field '${field}' is not a recognized profile field`);
+      }
+      if (!reqFieldsSet.has(field)) {
+        throw new HttpError(400, 'FIELD_OUT_OF_SCOPE', `Field '${field}' was not requested in this consent request`);
       }
     }
 
+    // Verify all selected document IDs actually belong to the owner and match requested categories
+    const userDocs = documentRepository.findByOwnerId(ownerId);
+    const userDocMap = new Map(userDocs.map((d) => [d.id, d]));
+    const reqDocCategories = new Set(req.requested_document_categories || []);
+    const deduplicatedDocIds = Array.from(new Set(selectedDocumentIds));
+
+    for (const docId of deduplicatedDocIds) {
+      const doc = userDocMap.get(docId);
+      if (!doc) {
+        throw new HttpError(403, 'DOCUMENT_OWNERSHIP_MISMATCH', `Document ID '${docId}' does not belong to the authenticated owner`);
+      }
+      if (!reqDocCategories.has(doc.category)) {
+        throw new HttpError(400, 'DOCUMENT_CATEGORY_OUT_OF_SCOPE', `Document '${doc.display_name}' (${doc.category}) was not requested`);
+      }
+    }
+
+    // Phase 1.3: Expiration validation (support expiresInHours or valid future expiresAt)
+    let calculatedExpiresAt: string | null = null;
+    const now = new Date();
+
+    if (typeof expiresInHours === 'number') {
+      if (expiresInHours <= 0 || expiresInHours > 720) {
+        throw new HttpError(400, 'INVALID_EXPIRY', 'expires_in_hours must be a positive integer up to 720 hours (30 days)');
+      }
+      calculatedExpiresAt = new Date(now.getTime() + expiresInHours * 60 * 60 * 1000).toISOString();
+    } else if (expiresAt) {
+      const parsedDate = new Date(expiresAt);
+      if (isNaN(parsedDate.getTime()) || parsedDate <= now) {
+        throw new HttpError(400, 'INVALID_EXPIRY', 'expires_at must parse to a valid date and be in the future');
+      }
+      calculatedExpiresAt = parsedDate.toISOString();
+    }
+
     const consentId = uuidv4();
-    const now = new Date().toISOString();
+    const nowIso = now.toISOString();
 
     const consent: ConsentRecord = {
       id: consentId,
@@ -159,16 +187,16 @@ export class ConsentService {
       consent_request_id: req.id,
       purpose: req.purpose,
       status: 'active',
-      granted_at: now,
-      expires_at: expiresAt || null,
+      granted_at: nowIso,
+      expires_at: calculatedExpiresAt,
       revoked_at: null,
-      created_at: now,
-      updated_at: now,
-      granted_fields: selectedFields,
-      granted_document_ids: selectedDocumentIds,
+      created_at: nowIso,
+      updated_at: nowIso,
+      granted_fields: deduplicatedFields,
+      granted_document_ids: deduplicatedDocIds,
     };
 
-    const created = consentRepository.createConsent(consent, selectedFields, selectedDocumentIds);
+    const created = consentRepository.createConsent(consent, deduplicatedFields, deduplicatedDocIds);
     consentRepository.updateRequestStatus(requestId, 'granted');
 
     auditRepository.log({
@@ -181,8 +209,8 @@ export class ConsentService {
       resource_type: 'consent',
       resource_id: consentId,
       outcome: 'success',
-      reason: `User granted ${selectedFields.length} fields and ${selectedDocumentIds.length} documents`,
-      created_at: now,
+      reason: `User granted ${deduplicatedFields.length} fields and ${deduplicatedDocIds.length} documents`,
+      created_at: nowIso,
     });
 
     return created;
@@ -192,17 +220,11 @@ export class ConsentService {
     const req = this.getRequest(requestId, ownerId);
 
     if (req.owner_id !== ownerId) {
-      const error: any = new Error('Only the identity owner can deny consent');
-      error.status = 403;
-      error.code = 'OWNER_MISMATCH';
-      throw error;
+      throw new HttpError(403, 'OWNER_MISMATCH', 'Only the identity owner can deny consent');
     }
 
     if (req.status !== 'pending') {
-      const error: any = new Error(`Cannot deny request with status '${req.status}'`);
-      error.status = 400;
-      error.code = 'INVALID_REQUEST_STATUS';
-      throw error;
+      throw new HttpError(400, 'INVALID_REQUEST_STATUS', `Cannot deny request with status '${req.status}'`);
     }
 
     consentRepository.updateRequestStatus(requestId, 'denied');
@@ -248,17 +270,16 @@ export class ConsentService {
   ): { consent: ConsentRecord; allRevoked: boolean } {
     const consent = consentRepository.findConsentById(consentId);
     if (!consent) {
-      const error: any = new Error('Consent record not found');
-      error.status = 404;
-      error.code = 'CONSENT_NOT_FOUND';
-      throw error;
+      throw new HttpError(404, 'CONSENT_NOT_FOUND', 'Consent record not found');
     }
 
     if (consent.owner_id !== ownerId) {
-      const error: any = new Error('Unauthorized to revoke this consent');
-      error.status = 403;
-      error.code = 'ACCESS_DENIED';
-      throw error;
+      throw new HttpError(403, 'ACCESS_DENIED', 'Unauthorized to revoke this consent');
+    }
+
+    // Phase 2.4: Reject if already revoked
+    if (consent.status === 'revoked') {
+      throw new HttpError(409, 'ALREADY_REVOKED', 'Consent record is already revoked');
     }
 
     const hasGranularRevocation =
@@ -274,9 +295,7 @@ export class ConsentService {
       );
 
       if (!result) {
-        const error: any = new Error('Failed to update consent scopes');
-        error.status = 500;
-        throw error;
+        throw new HttpError(500, 'REVOCATION_FAILED', 'Failed to update consent scopes');
       }
 
       auditRepository.log({

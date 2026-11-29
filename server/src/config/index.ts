@@ -30,6 +30,40 @@ const storageDir = process.env.STORAGE_DIR
   ? path.resolve(process.env.STORAGE_DIR)
   : path.resolve(SERVER_ROOT, 'vault_storage');
 
+export interface RecipientConfig {
+  id: string;
+  name: string;
+  secret: string;
+}
+
+// Default demo recipient key for the scholarship portal
+const DEFAULT_DEMO_RECIPIENTS: RecipientConfig[] = [
+  {
+    id: 'state-merit-scholarship',
+    name: 'State Higher Education Merit Scholarship Portal',
+    secret: process.env.RECIPIENT_SECRET_STATE_MERIT || 'demo-recipient-key-state-merit-2026',
+  },
+  {
+    id: 'apex-financial-technologies',
+    name: 'Apex Financial Technologies Global',
+    secret: process.env.RECIPIENT_SECRET_APEX || 'demo-recipient-key-apex-fintech-2026',
+  },
+];
+
+let recipients: RecipientConfig[] = DEFAULT_DEMO_RECIPIENTS;
+if (process.env.RECIPIENTS) {
+  try {
+    recipients = JSON.parse(process.env.RECIPIENTS);
+  } catch (err) {
+    console.warn('[CONFIG WARN]: Failed to parse RECIPIENTS env JSON, falling back to default demo recipients.');
+  }
+}
+
+const allowedCallbackOrigins = (process.env.ALLOWED_CALLBACK_ORIGINS || 'http://localhost:5173,http://localhost:5174,http://localhost:5175')
+  .split(',')
+  .map((s) => s.trim())
+  .filter(Boolean);
+
 export const config = {
   port: parseInt(process.env.PORT || '5001', 10),
   nodeEnv: process.env.NODE_ENV || 'development',
@@ -37,6 +71,8 @@ export const config = {
   jwtSecret,
   dataDir,
   storageDir,
+  recipients,
+  allowedCallbackOrigins,
   supabaseUrl: process.env.SUPABASE_URL || '',
   supabaseAnonKey: process.env.SUPABASE_ANON_KEY || '',
   supabaseServiceRoleKey: process.env.SUPABASE_SERVICE_ROLE_KEY || '',

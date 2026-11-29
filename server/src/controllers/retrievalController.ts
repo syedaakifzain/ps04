@@ -37,8 +37,26 @@ export class RetrievalController {
 
       const { document, stream } = await retrievalService.retrieveDocument(consentId, documentId, recipientId);
 
+      // Phase 1.7 & 2.3: Security headers and safe disposition
+      res.setHeader('X-Content-Type-Options', 'nosniff');
       res.setHeader('Content-Type', document.mime_type);
-      res.setHeader('Content-Disposition', `inline; filename="${document.original_filename}"`);
+
+      const isViewable = document.mime_type === 'application/pdf' || document.mime_type.startsWith('image/');
+      const dispositionType = isViewable ? 'inline' : 'attachment';
+
+      // RFC 5987 filename sanitization
+      const asciiFallback = document.original_filename.replace(/[^\x20-\x7E]/g, '_');
+      const encodedFilename = encodeURIComponent(document.original_filename);
+      res.setHeader(
+        'Content-Disposition',
+        `${dispositionType}; filename="${asciiFallback}"; filename*=UTF-8''${encodedFilename}`
+      );
+
+      // Handle stream errors before piping
+      stream.on('error', (streamErr: any) => {
+        next(streamErr);
+      });
+
       stream.pipe(res);
     } catch (err) {
       next(err);
