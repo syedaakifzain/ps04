@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { api } from '../../services/apiClient';
 import { UserProfile } from '@unified-vault/shared';
-import { UserCheck, Sparkles, CheckCircle2, AlertCircle, Save } from 'lucide-react';
+import { UserCheck, Sparkles, CheckCircle2, AlertCircle, Save, Eye, EyeOff, ShieldAlert } from 'lucide-react';
 
 export const ProfilePage: React.FC = () => {
   const [profile, setProfile] = useState<Partial<UserProfile>>({
@@ -19,6 +19,7 @@ export const ProfilePage: React.FC = () => {
     semester: '',
   });
 
+  const [showAadhaar, setShowAadhaar] = useState(false);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
@@ -108,6 +109,14 @@ export const ProfilePage: React.FC = () => {
 
   return (
     <div className="space-y-6">
+      {/* Synthetic Demonstration Environment Banner */}
+      <div className="p-3 bg-amber-500/10 border border-amber-500/30 rounded-2xl flex items-center gap-2.5 text-amber-800 text-xs">
+        <ShieldAlert className="w-4 h-4 text-amber-600 shrink-0" />
+        <span className="font-medium">
+          <strong>Notice:</strong> Synthetic Demonstration Environment — No real PII stored. All data, Aadhaar numbers, and certificates are mock records for hackathon evaluation.
+        </span>
+      </div>
+
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
         <div>
@@ -196,11 +205,43 @@ export const ProfilePage: React.FC = () => {
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">12-Digit Aadhaar Number</label>
+              <div className="flex items-center justify-between mb-1">
+                <label className="block text-xs font-semibold text-slate-700">12-Digit Aadhaar Number</label>
+                {profile.aadhaar_number && (
+                  <button
+                    type="button"
+                    onClick={() => setShowAadhaar(!showAadhaar)}
+                    className="text-[11px] text-emerald-600 hover:text-emerald-700 font-medium inline-flex items-center gap-1"
+                  >
+                    {showAadhaar ? (
+                      <>
+                        <EyeOff className="w-3 h-3" /> Hide
+                      </>
+                    ) : (
+                      <>
+                        <Eye className="w-3 h-3" /> Reveal
+                      </>
+                    )}
+                  </button>
+                )}
+              </div>
               <input
-                type="text"
-                value={profile.aadhaar_number || ''}
-                onChange={(e) => handleChange('aadhaar_number', e.target.value)}
+                type={showAadhaar ? 'text' : 'password'}
+                value={
+                  showAadhaar
+                    ? (profile.aadhaar_number || '')
+                    : (profile.aadhaar_number ? `•••• •••• ${profile.aadhaar_number.replace(/\s+/g, '').slice(-4)}` : '')
+                }
+                onChange={(e) => {
+                  if (showAadhaar) {
+                    handleChange('aadhaar_number', e.target.value);
+                  }
+                }}
+                onFocus={() => {
+                  if (!showAadhaar && profile.aadhaar_number) {
+                    setShowAadhaar(true);
+                  }
+                }}
                 className="w-full px-3.5 py-2 bg-white border border-slate-300 rounded-xl text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500 font-mono"
                 placeholder="XXXX XXXX XXXX"
               />

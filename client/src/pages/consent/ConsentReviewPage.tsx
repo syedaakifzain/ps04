@@ -33,7 +33,7 @@ export const ConsentReviewPage: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [processing, setProcessing] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
-  const [declarationAccepted, setDeclarationAccepted] = useState(true);
+  const [declarationAccepted, setDeclarationAccepted] = useState(false); // Phase 3.3: Must default to UNCHECKED
 
   // Return URL can come from query param or request.callback_url
   const queryCallbackUrl = searchParams.get('callback_url');

@@ -185,18 +185,20 @@ export const VaultPage: React.FC = () => {
           <p className="text-xs text-slate-500 mt-1 max-w-sm mx-auto">
             Upload your marks card, student ID, resume, or certificates to reuse across applications.
           </p>
-          <div className="mt-5 flex items-center justify-center gap-2">
-            <button
-              onClick={() => {
-                handleGenerateSyntheticFile('transcript');
-                setUploadModalOpen(true);
-              }}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs font-semibold rounded-xl transition-colors"
-            >
-              <Sparkles className="w-3.5 h-3.5 text-emerald-600" />
-              <span>Quick Upload Sample Marks Card</span>
-            </button>
-          </div>
+          {import.meta.env.DEV && (
+            <div className="mt-5 flex items-center justify-center gap-2">
+              <button
+                onClick={() => {
+                  handleGenerateSyntheticFile('transcript');
+                  setUploadModalOpen(true);
+                }}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs font-semibold rounded-xl transition-colors"
+              >
+                <Sparkles className="w-3.5 h-3.5 text-emerald-600" />
+                <span>Quick Upload Sample Marks Card</span>
+              </button>
+            </div>
+          )}
         </div>
       ) : (
         <div className="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-sm">
@@ -290,84 +292,86 @@ export const VaultPage: React.FC = () => {
             </div>
 
             {/* Sample Templates */}
-            <div className="mb-4 p-3 bg-slate-50 border border-slate-200 rounded-xl">
-              <span className="text-[11px] font-semibold text-slate-700 block mb-1.5 flex items-center gap-1">
-                <Sparkles className="w-3.5 h-3.5 text-emerald-600" />
-                <span>Quick Fill Sample Templates:</span>
-              </span>
-              <div className="flex flex-wrap gap-1.5">
-                <button
-                  type="button"
-                  onClick={() => handleGenerateSyntheticFile('student_aadhaar')}
-                  className="px-2 py-1 bg-white hover:bg-emerald-50 border border-slate-300 hover:border-emerald-400 text-slate-700 text-[11px] font-medium rounded-lg transition-colors"
-                >
-                  Student Aadhaar (PDF)
-                </button>
-                <button
-                  type="button"
-                  onClick={() => handleGenerateSyntheticFile('parent_aadhaar')}
-                  className="px-2 py-1 bg-white hover:bg-emerald-50 border border-slate-300 hover:border-emerald-400 text-slate-700 text-[11px] font-medium rounded-lg transition-colors"
-                >
-                  Parent Aadhaar (PDF)
-                </button>
-                <button
-                  type="button"
-                  onClick={() => handleGenerateSyntheticFile('bank_passbook')}
-                  className="px-2 py-1 bg-white hover:bg-emerald-50 border border-slate-300 hover:border-emerald-400 text-slate-700 text-[11px] font-medium rounded-lg transition-colors"
-                >
-                  Bank Passbook (PDF)
-                </button>
-                <button
-                  type="button"
-                  onClick={() => handleGenerateSyntheticFile('caste_certificate')}
-                  className="px-2 py-1 bg-white hover:bg-emerald-50 border border-slate-300 hover:border-emerald-400 text-slate-700 text-[11px] font-medium rounded-lg transition-colors"
-                >
-                  Caste Certificate (PDF)
-                </button>
-                <button
-                  type="button"
-                  onClick={() => handleGenerateSyntheticFile('income_certificate')}
-                  className="px-2 py-1 bg-white hover:bg-emerald-50 border border-slate-300 hover:border-emerald-400 text-slate-700 text-[11px] font-medium rounded-lg transition-colors"
-                >
-                  Income Certificate (PDF)
-                </button>
-                <button
-                  type="button"
-                  onClick={() => handleGenerateSyntheticFile('fee_receipt')}
-                  className="px-2 py-1 bg-white hover:bg-emerald-50 border border-slate-300 hover:border-emerald-400 text-slate-700 text-[11px] font-medium rounded-lg transition-colors"
-                >
-                  Fee Receipt (PDF)
-                </button>
-                <button
-                  type="button"
-                  onClick={() => handleGenerateSyntheticFile('bonafide_certificate')}
-                  className="px-2 py-1 bg-white hover:bg-emerald-50 border border-slate-300 hover:border-emerald-400 text-slate-700 text-[11px] font-medium rounded-lg transition-colors"
-                >
-                  Bonafide (PDF)
-                </button>
-                <button
-                  type="button"
-                  onClick={() => handleGenerateSyntheticFile('transcript')}
-                  className="px-2 py-1 bg-white hover:bg-emerald-50 border border-slate-300 hover:border-emerald-400 text-slate-700 text-[11px] font-medium rounded-lg transition-colors"
-                >
-                  Marks Card (PDF)
-                </button>
-                <button
-                  type="button"
-                  onClick={() => handleGenerateSyntheticFile('student_id')}
-                  className="px-2 py-1 bg-white hover:bg-emerald-50 border border-slate-300 hover:border-emerald-400 text-slate-700 text-[11px] font-medium rounded-lg transition-colors"
-                >
-                  Student ID (PDF)
-                </button>
-                <button
-                  type="button"
-                  onClick={() => handleGenerateSyntheticFile('resume')}
-                  className="px-2 py-1 bg-white hover:bg-emerald-50 border border-slate-300 hover:border-emerald-400 text-slate-700 text-[11px] font-medium rounded-lg transition-colors"
-                >
-                  Resume (PDF)
-                </button>
+            {import.meta.env.DEV && (
+              <div className="mb-4 p-3 bg-slate-50 border border-slate-200 rounded-xl">
+                <span className="text-[11px] font-semibold text-slate-700 block mb-1.5 flex items-center gap-1">
+                  <Sparkles className="w-3.5 h-3.5 text-emerald-600" />
+                  <span>Quick Fill Sample Templates:</span>
+                </span>
+                <div className="flex flex-wrap gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => handleGenerateSyntheticFile('student_aadhaar')}
+                    className="px-2 py-1 bg-white hover:bg-emerald-50 border border-slate-300 hover:border-emerald-400 text-slate-700 text-[11px] font-medium rounded-lg transition-colors"
+                  >
+                    Student Aadhaar (PDF)
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleGenerateSyntheticFile('parent_aadhaar')}
+                    className="px-2 py-1 bg-white hover:bg-emerald-50 border border-slate-300 hover:border-emerald-400 text-slate-700 text-[11px] font-medium rounded-lg transition-colors"
+                  >
+                    Parent Aadhaar (PDF)
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleGenerateSyntheticFile('bank_passbook')}
+                    className="px-2 py-1 bg-white hover:bg-emerald-50 border border-slate-300 hover:border-emerald-400 text-slate-700 text-[11px] font-medium rounded-lg transition-colors"
+                  >
+                    Bank Passbook (PDF)
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleGenerateSyntheticFile('caste_certificate')}
+                    className="px-2 py-1 bg-white hover:bg-emerald-50 border border-slate-300 hover:border-emerald-400 text-slate-700 text-[11px] font-medium rounded-lg transition-colors"
+                  >
+                    Caste Certificate (PDF)
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleGenerateSyntheticFile('income_certificate')}
+                    className="px-2 py-1 bg-white hover:bg-emerald-50 border border-slate-300 hover:border-emerald-400 text-slate-700 text-[11px] font-medium rounded-lg transition-colors"
+                  >
+                    Income Certificate (PDF)
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleGenerateSyntheticFile('fee_receipt')}
+                    className="px-2 py-1 bg-white hover:bg-emerald-50 border border-slate-300 hover:border-emerald-400 text-slate-700 text-[11px] font-medium rounded-lg transition-colors"
+                  >
+                    Fee Receipt (PDF)
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleGenerateSyntheticFile('bonafide_certificate')}
+                    className="px-2 py-1 bg-white hover:bg-emerald-50 border border-slate-300 hover:border-emerald-400 text-slate-700 text-[11px] font-medium rounded-lg transition-colors"
+                  >
+                    Bonafide (PDF)
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleGenerateSyntheticFile('transcript')}
+                    className="px-2 py-1 bg-white hover:bg-emerald-50 border border-slate-300 hover:border-emerald-400 text-slate-700 text-[11px] font-medium rounded-lg transition-colors"
+                  >
+                    Marks Card (PDF)
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleGenerateSyntheticFile('student_id')}
+                    className="px-2 py-1 bg-white hover:bg-emerald-50 border border-slate-300 hover:border-emerald-400 text-slate-700 text-[11px] font-medium rounded-lg transition-colors"
+                  >
+                    Student ID (PDF)
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleGenerateSyntheticFile('resume')}
+                    className="px-2 py-1 bg-white hover:bg-emerald-50 border border-slate-300 hover:border-emerald-400 text-slate-700 text-[11px] font-medium rounded-lg transition-colors"
+                  >
+                    Resume (PDF)
+                  </button>
+                </div>
               </div>
-            </div>
+            )}
 
             <form onSubmit={handleUploadSubmit} className="space-y-4">
               <div>

@@ -210,20 +210,7 @@ class ApiClient {
 
   // Activity
   public async getActivityLogs() {
-    return this.request<{ logs: AccessLogEntry[] }>('/activity');
-  }
-
-  // Third-Party Simulated Retrieval API
-  public async thirdPartyGetProfile(consentId: string, recipientId: string) {
-    return this.request<{ profile: Partial<UserProfile> }>(`/third-party/consents/${consentId}/profile`, {
-      headers: {
-        'x-recipient-id': recipientId,
-      },
-    });
-  }
-
-  public getThirdPartyDocumentDownloadUrl(consentId: string, documentId: string, recipientId: string): string {
-    return `${API_BASE_URL}/third-party/consents/${consentId}/documents/${documentId}?recipientId=${encodeURIComponent(recipientId)}`;
+    return this.request<{ logs: AccessLogEntry[]; total?: number }>('/activity');
   }
 }
 
