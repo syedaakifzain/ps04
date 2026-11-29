@@ -15,6 +15,8 @@
     "dev:client": "npm run dev --workspace=client",
     "dev:third-party": "npm run dev --workspace=third-party",
     "build": "npm run build --workspace=shared && npm run build --workspace=server && npm run build --workspace=client && npm run build --workspace=third-party",
+    "typecheck": "npm run build --workspace=shared && tsc --noEmit -p server && tsc --noEmit -p client && tsc --noEmit -p third-party",
+    "check": "npm run typecheck && npm test",
     "start": "node server/dist/server.js",
     "test": "npm run test --workspace=server"
   },

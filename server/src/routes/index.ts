@@ -1,5 +1,8 @@
 import { Router } from 'express';
+import fs from 'fs';
+import path from 'path';
 import multer from 'multer';
+import { config } from '../config';
 import { authenticate } from '../middleware/authenticate';
 import { authenticateRecipient } from '../middleware/recipientAuth';
 import { authController } from '../controllers/authController';
@@ -19,7 +22,35 @@ export const apiRouter = Router();
 
 // Health
 apiRouter.get('/health', (_req, res) => {
-  res.status(200).json({ status: 'ok', timestamp: new Date().toISOString() });
+  let dbStatus = 'ok';
+  let storageStatus = 'ok';
+
+  try {
+    const testFile = path.join(config.dataDir, '.health_check.tmp');
+    fs.writeFileSync(testFile, 'ok', 'utf-8');
+    fs.unlinkSync(testFile);
+  } catch (err: any) {
+    dbStatus = `unhealthy: ${err.message}`;
+  }
+
+  try {
+    const testFile = path.join(config.storageDir, '.health_check.tmp');
+    fs.writeFileSync(testFile, 'ok', 'utf-8');
+    fs.unlinkSync(testFile);
+  } catch (err: any) {
+    storageStatus = `unhealthy: ${err.message}`;
+  }
+
+  const isHealthy = dbStatus === 'ok' && storageStatus === 'ok';
+
+  res.status(isHealthy ? 200 : 503).json({
+    status: isHealthy ? 'healthy' : 'degraded',
+    timestamp: new Date().toISOString(),
+    services: {
+      database: dbStatus,
+      storage: storageStatus,
+    },
+  });
 });
 
 // Auth routes
