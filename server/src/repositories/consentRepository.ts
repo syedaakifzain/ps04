@@ -50,6 +50,18 @@ export class ConsentRepository {
       .map((r) => this.enrichRequest(r));
   }
 
+  public updateRequestOwner(id: string, newOwnerId: string): boolean {
+    const state = dbAdapter.getState();
+    const req = state.consent_requests.find((r) => r.id === id);
+    if (req) {
+      req.owner_id = newOwnerId;
+      req.updated_at = new Date().toISOString();
+      dbAdapter.saveState();
+      return true;
+    }
+    return false;
+  }
+
   public updateRequestStatus(id: string, status: ConsentRequestStatus): boolean {
     const state = dbAdapter.getState();
     const req = state.consent_requests.find((r) => r.id === id);

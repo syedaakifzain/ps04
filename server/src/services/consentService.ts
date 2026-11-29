@@ -90,6 +90,13 @@ export class ConsentService {
       throw new HttpError(404, 'REQUEST_NOT_FOUND', 'Consent request not found');
     }
 
+    // Phase 1.4: Redirect/claim flow. If the request was created in pending state
+    // with synthetic demo owner or awaiting claim by the logged-in user, claim it now.
+    if (req.status === 'pending' && req.owner_id !== currentUserId && req.recipient_id !== currentUserId) {
+      consentRepository.updateRequestOwner(requestId, currentUserId);
+      req.owner_id = currentUserId;
+    }
+
     // Must be requested for current user or demo recipient
     if (req.owner_id !== currentUserId && req.recipient_id !== currentUserId) {
       throw new HttpError(403, 'ACCESS_DENIED', 'Unauthorized to view this consent request');

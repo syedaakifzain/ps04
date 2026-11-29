@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../../app/providers/AuthContext';
 import { AlertCircle } from 'lucide-react';
 
@@ -9,6 +9,7 @@ export const Register: React.FC = () => {
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [searchParams] = useSearchParams();
   const { register } = useAuth();
   const navigate = useNavigate();
 
@@ -18,7 +19,12 @@ export const Register: React.FC = () => {
     setSubmitting(true);
     try {
       await register(email, password, fullName);
-      navigate('/app/dashboard');
+      const returnUrl = searchParams.get('returnUrl');
+      if (returnUrl && returnUrl.startsWith('/')) {
+        navigate(returnUrl);
+      } else {
+        navigate('/app/dashboard');
+      }
     } catch (err: any) {
       setError(err.message || 'Registration failed');
     } finally {

@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../../app/providers/AuthContext';
 import { Sparkles, AlertCircle } from 'lucide-react';
 
@@ -8,6 +8,7 @@ export const Login: React.FC = () => {
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [searchParams] = useSearchParams();
   const { login } = useAuth();
   const navigate = useNavigate();
 
@@ -17,7 +18,12 @@ export const Login: React.FC = () => {
     setSubmitting(true);
     try {
       await login(email, password);
-      navigate('/app/dashboard');
+      const returnUrl = searchParams.get('returnUrl');
+      if (returnUrl && returnUrl.startsWith('/')) {
+        navigate(returnUrl);
+      } else {
+        navigate('/app/dashboard');
+      }
     } catch (err: any) {
       setError(err.message || 'Login failed');
     } finally {

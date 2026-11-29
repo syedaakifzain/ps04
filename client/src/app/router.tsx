@@ -40,7 +40,8 @@ const ProtectedRoute: React.FC<{ children: React.ReactNode }> = ({ children }) =
   }
 
   if (!user) {
-    return <Navigate to="/auth/login" replace />;
+    const returnUrl = encodeURIComponent(window.location.pathname + window.location.search);
+    return <Navigate to={`/auth/login?returnUrl=${returnUrl}`} replace />;
   }
 
   return <>{children}</>;
